@@ -2,14 +2,29 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>深渊低语 · 钓鱼 · 水族馆 · 黑杰克</title>
 <style>
+/* ---------- 全屏顶部安全适配：单一入口，避免重复顶部留白 ----------
+   --safe-top / --safe-right 来自系统安全区（状态栏、刘海、圆角）
+   虎扑等内嵌 webview 中 env() 常返回 0，故用 --container-top-gap 兜底。
+   关键：用 max() 取较大值而非相加，系统安全区与容器留白不会重复叠加。
+   扫码后若灵动岛仍遮挡，调大 --container-top-gap；若留白过多则调小。 */
+:root{
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-right:env(safe-area-inset-right,0px);
+  --container-top-gap:50px;      /* 兜底顶部避让：刘海≈44 / 灵动岛≈59，取中间值 */
+  --container-right-gap:0px;     /* 右上角容器工具：按扫码反馈调整 */
+  --top-safe:var(--container-top-gap);  /* 老 webview 不支持 max() 时的兜底 */
+  --right-safe:var(--container-right-gap);
+  --top-safe:max(var(--safe-top), var(--container-top-gap));
+  --right-safe:max(var(--safe-right), var(--container-right-gap));
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 html,body{height:100%}
 body{margin:0;background:#0a0d14;color:#e8eef7;font-family:"Courier New",monospace,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji";font-weight:bold;letter-spacing:.2px;overflow-x:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{display:block}
-#app{max-width:820px;margin:0 auto;padding:7px 7px 10px}
+#app{max-width:820px;margin:0 auto;padding:calc(7px + var(--top-safe)) calc(7px + var(--right-safe)) 10px 7px}
 
 /* ---------- 顶栏 ---------- */
 .topbar{display:flex;flex-wrap:wrap;gap:4px;background:#1b2030;border:3px solid #2e3a52;box-shadow:inset -3px -3px 0 #131824,inset 3px 3px 0 #2a3448;padding:6px;margin-bottom:6px}
@@ -19,16 +34,25 @@ canvas{display:block}
 .stat.gold b{color:#ffd257}
 .stat.fame b{color:#9ad8ff}
 .stat.prosp b{color:#8ee36b}
+.stat.day{cursor:pointer}
+.stat.day:hover{border-color:#ffd257;background:#241c10}
 .stat.day b{color:#c06bf0}
+.stat.day b.cd{color:#ffd257;min-width:30px;text-align:right}
+.daybar{display:inline-block;width:34px;height:6px;background:#0a0d14;border:1px solid #3a2a52;margin-left:4px;vertical-align:middle}
+.daybar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#c06bf0,#ffd257)}
 .stat.wx b{color:#ffb036}
 .stat.gold,.stat.fame,.stat.prosp,.stat.visitors{cursor:help}
 .stat.visitors b{color:#ffb0d8}
+.topbar .sav-btn{font-size:10px;padding:4px 7px;border-width:2px;box-shadow:0 2px 0 #1d4a8a;white-space:nowrap}
+.topbar .sav-btn.btn-load{background:#2a3448;border-color:#1d2535;box-shadow:0 2px 0 #1d2535;color:#cfe0f5}
 
 /* ---------- 标签 ---------- */
 .tabs{display:flex;gap:4px;margin-bottom:6px}
 .tabs button{flex:1;padding:8px 1px;font-size:10.5px;background:#232b3f;color:#9fb0c8;border:3px solid #2e3a52;box-shadow:0 3px 0 #131824;cursor:pointer;font-family:inherit;font-weight:bold;white-space:nowrap;overflow:hidden}
 .tabs button.active{background:#3b7dd8;color:#fff;border-color:#1d4a8a;box-shadow:0 3px 0 #1d4a8a}
 .tabs button:active{transform:translateY(2px);box-shadow:0 1px 0 #131824}
+.tabs button.home-tab{flex:0 0 auto;background:#3a2a48;color:#ffd257;border-color:#5a3a6a;box-shadow:0 3px 0 #241830;padding:8px 6px}
+.tabs button.home-tab:hover{background:#4a3459}
 
 .view{display:none}
 .view.active{display:block}
@@ -58,7 +82,14 @@ button:disabled{background:#333a4a;border-color:#232a38;box-shadow:0 3px 0 #232a
 .center-hold-hint .chh-sub{font-size:9.5px;letter-spacing:1px;color:#9fd8b4;font-weight:normal}
 @keyframes chhPulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.92}50%{transform:translate(-50%,-50%) scale(1.07);opacity:1}}
 #scene{width:100%;height:100%;display:block;touch-action:none;-webkit-touch-callout:none;user-select:none;background:#0a0d14}
-#view-fish.active{display:flex;flex-direction:column;height:calc(100dvh - 152px);min-height:400px}
+#view-fish.active{display:flex;flex-direction:column;height:calc(100dvh - 152px - var(--top-safe));min-height:400px}
+#dailyStrip{flex:0 0 auto}
+#dailyStrip .commission{margin-bottom:5px;padding:6px}
+#dailyStrip .commission .ch{font-size:10px;margin-bottom:2px}
+#dailyStrip .commission .cd{font-size:9px}
+#dailyStrip .commission .cbar{height:5px;margin-top:3px}
+.tide-line{font-size:9px;color:#9ad8ff;font-weight:normal;margin-bottom:5px;line-height:1.5}
+.tide-line b{color:#ffd257}
 #view-fish #sceneWrap{flex:1 1 140px;min-height:140px}
 #view-fish .panel{margin-bottom:0;flex:0 0 auto;padding:7px}
 .loading3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0a0d14;color:#8fb4e0;font-size:12px;z-index:6;letter-spacing:1px}
@@ -324,9 +355,118 @@ button:disabled{background:#333a4a;border-color:#232a38;box-shadow:0 3px 0 #232a
 }
 button:active{transform:scale(.96);transition:transform .06s}
 
+/* ================= 开始界面 / 存档位 / 设置 ================= */
+#startScreen{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 50% 20%,#15233b 0%,#0a0d14 62%);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:calc(20px + var(--top-safe)) calc(16px + var(--right-safe)) 18px 16px;overflow-y:auto}
+#startScreen.hidden{display:none}
+.start-wrap{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px}
+.start-logo{text-align:center;padding:6px 0 2px}
+.start-logo .t{font-size:25px;letter-spacing:3px;color:#ffe08a;text-shadow:0 0 18px rgba(255,210,87,.45)}
+.start-logo .s{font-size:10px;color:#7f92ac;letter-spacing:1px;margin-top:4px}
+.start-card{background:#141a28;border:3px solid #2e3a52;box-shadow:inset -3px -3px 0 #10141e,inset 3px 3px 0 #222c3e;padding:12px}
+.start-card h2{margin:0 0 9px;font-size:12px;color:#8fb4e0;border-bottom:2px dashed #2e3a52;padding-bottom:5px;display:flex;justify-content:space-between;align-items:baseline}
+.start-card h2 small{font-size:9px;color:#6b7d96;font-weight:normal}
+.slot{display:flex;align-items:center;gap:8px;background:#0e1320;border:2px solid #232b3f;padding:9px;margin-bottom:7px}
+.slot:last-child{margin-bottom:0}
+.slot.empty{opacity:.72;border-style:dashed}
+.slot .si{font-size:22px;flex:0 0 28px;text-align:center}
+.slot .sb{flex:1;min-width:0}
+.slot .sn{font-size:12px;color:#ffe08a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .sd{font-size:9px;color:#7f92ac;margin-top:3px;line-height:1.5;font-weight:normal}
+.slot .sa{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
+.slot .sa button{font-size:10px;padding:5px 8px;border-width:2px;box-shadow:0 2px 0 #1d4a8a}
+.start-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.start-actions button{padding:11px 4px;font-size:12px}
+.start-tip{font-size:9px;color:#5f708a;text-align:center;line-height:1.6;font-weight:normal}
+
+/* 设置面板 */
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed #232b3f}
+.set-row:last-child{border-bottom:none}
+.set-info{min-width:0}
+.set-info b{font-size:11.5px;color:#cfe0f5;display:block}
+.set-info small{font-size:9px;color:#6b7d96;font-weight:normal;line-height:1.5;display:block;margin-top:2px}
+.toggle{flex:0 0 auto;width:54px;height:28px;border:3px solid #2e3a52;background:#0a0d14;position:relative;padding:0;box-shadow:none;cursor:pointer}
+.toggle i{position:absolute;top:1px;left:1px;width:22px;height:18px;background:#6b7688;transition:left .16s,background .16s}
+.toggle.on{background:#163a28;border-color:#2a7a4a}
+.toggle.on i{left:25px;background:#8ee36b}
+.seg{display:flex;gap:3px;flex:0 0 auto}
+.seg button{font-size:9.5px;padding:5px 7px;border-width:2px;box-shadow:none}
+.seg button.on{background:#3b7dd8;color:#fff;border-color:#1d4a8a}
+
+/* 日历 / 委托 / 潮汐面板 */
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:6px}
+.cal-head b{font-size:13px;color:#ffe08a}
+.cal-head .nav{display:flex;gap:4px}
+.cal-head .nav button{font-size:10px;padding:3px 8px;border-width:2px;box-shadow:none}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-w{font-size:9px;color:#6b7d96;text-align:center;padding:2px 0}
+.cal-d{aspect-ratio:1/1;min-height:38px;background:#0e1320;border:2px solid #232b3f;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;color:#8fa2ba;position:relative;padding:1px}
+.cal-d.out{opacity:.28}
+.cal-d.today{border-color:#ffd257;background:#2a2210;color:#ffe08a;box-shadow:inset 0 0 8px rgba(255,210,87,.22)}
+.cal-d.boss{border-color:#a03a3a;background:#2a1214;color:#ff9a8a}
+.cal-d.boss.today{border-color:#ffd257}
+.cal-d .bd{font-size:8px;line-height:1;margin-top:2px}
+.cal-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:9px;color:#7f92ac;font-weight:normal}
+.cal-legend i{display:inline-block;width:9px;height:9px;border:2px solid;margin-right:3px;vertical-align:-1px}
+.cal-detail{margin-top:8px;background:#0e1320;border:2px solid #2e3a52;padding:8px;font-size:10px;line-height:1.6;color:#9fb0c8;font-weight:normal;min-height:52px}
+.cal-detail b{color:#ffd257}
+.cal-detail .warn{color:#ff8a5c}
+.commission{background:linear-gradient(135deg,#1a1530,#121828);border:2px solid #4a3a7a;padding:8px;margin-bottom:6px}
+.commission .ch{display:flex;justify-content:space-between;font-size:11px;color:#c9b6ff;margin-bottom:4px}
+.commission .ch b{color:#ffd257}
+.commission .cd{font-size:9.5px;color:#9fb0c8;font-weight:normal;line-height:1.5}
+.commission .cbar{height:7px;background:#0a0d14;border:1px solid #4a3a7a;margin-top:5px}
+.commission .cbar i{display:block;height:100%;background:linear-gradient(90deg,#8a4ac9,#c06bf0)}
+.commission.done{border-color:#2a7a4a;background:linear-gradient(135deg,#12281a,#101c14)}
+.commission.done .cbar i{background:linear-gradient(90deg,#2a7a4a,#8ee36b)}
+.tide-tag{display:inline-block;font-size:9px;padding:2px 6px;border:1px solid #2a6a8a;background:#10202a;color:#9ad8ff;margin-left:4px}
 </style>
 </head>
 <body>
+
+<!-- ==================== 开始界面 ==================== -->
+<div id="startScreen">
+  <div class="start-wrap">
+    <div class="start-logo">
+      <div class="t">深 渊 低 语</div>
+      <div class="s">ABYSSAL WHISPER · 垂钓 / 水族馆 / 黑杰克</div>
+    </div>
+
+    <div class="start-card">
+      <h2>🗂️ 选择存档 <small>三个独立存档位</small></h2>
+      <div id="slotList"></div>
+    </div>
+
+    <div class="start-actions">
+      <button id="startSettings" class="btn-load">⚙️ 设置</button>
+      <button id="startHelp" class="btn-load">❓ 玩法说明</button>
+    </div>
+    <div class="start-tip">选择存档开始游戏 · 进度每 6 秒自动保存<br>顶部「💾存档 / 📂读档」仍可在游戏中手动备份</div>
+  </div>
+</div>
+
+<!-- ==================== 设置面板 ==================== -->
+<div id="settingsOverlay" class="overlay hidden">
+  <div class="dlg">
+    <div class="sea-title">⚙️ 设置</div>
+    <div id="settingsBody"></div>
+    <div class="dlg-actions"><button id="settingsClose" class="btn-green">完成</button></div>
+  </div>
+</div>
+
+<!-- ==================== 玩法说明 ==================== -->
+<div id="helpOverlay" class="overlay hidden">
+  <div class="dlg">
+    <div class="sea-title">❓ 玩法说明</div>
+    <div class="sea-desc" style="text-align:left">
+      <b>🎣 钓鱼</b>：按住抛竿键蓄力，金色区间松手触发完美抛竿；咬钩后按住画面收线，张力快满时松手缓释。<br>
+      <b>🐠 水族馆</b>：把鱼放入展缸，繁荣度决定游客与门票收入，每天结束结算、次日到账。<br>
+      <b>☠️ 黑杰克 BOSS</b>：神秘海域每 5 天浮现一次，用 21 点规则对 BOSS 造成伤害，三心制。<br>
+      <b>📅 日历</b>：查看每日行情与 BOSS 来袭日（红色标注），提前做好准备。<br>
+      <b>📜 每日委托 / 🌊 潮汐</b>：每天刷新的目标与增益，完成委托可获得金币与知名度。
+    </div>
+    <div class="dlg-actions"><button id="helpClose" class="btn-green">明白了</button></div>
+  </div>
+</div>
 
 <div id="app">
   <div class="topbar">
@@ -334,8 +474,10 @@ button:active{transform:scale(.96);transition:transform .06s}
     <div class="stat fame" data-tip="fame"><span class="ico">🌟</span><b id="ui-fame">0</b></div>
     <div class="stat prosp" data-tip="prosper"><span class="ico">🐠</span><b id="ui-prosper">0</b></div>
     <div class="stat visitors" data-tip="visitors"><span class="ico">👥</span><b id="ui-visitors">0</b></div>
-    <div class="stat day"><span class="ico">📅</span>第<b id="ui-day">1</b>天<b id="ui-left">2:00</b></div>
+    <div class="stat day" id="dayStat" title="点击查看日历"><span class="ico">📅</span>第<b id="ui-day">1</b>天<b id="ui-left" class="cd">1:00</b><span id="ui-daybar" class="daybar"><i id="ui-dayfill"></i></span></div>
     <div class="stat wx"><span class="ico" id="ui-wicon">☀️</span><b id="ui-wx">晴天</b></div>
+    <button id="saveManual" class="sav-btn btn-green" title="手动存档">💾 存档</button>
+    <button id="loadManual" class="sav-btn btn-load" title="读取存档">📂 读档</button>
   </div>
 
   <div class="tabs">
@@ -344,10 +486,16 @@ button:active{transform:scale(.96);transition:transform .06s}
     <button data-tab="up">⬆ 升级</button>
     <button data-tab="codex">📖 图鉴</button>
     <button data-tab="ach">🏆 成就</button>
+    <button data-tab="cal">📅 日历</button>
+    <button id="homeTab" class="home-tab" title="返回主界面（存档选择）">🏠 主界面</button>
   </div>
 
   <!-- ============ 钓鱼 ============ -->
   <div class="view active" id="view-fish">
+    <div id="dailyStrip">
+      <div class="commission" id="commissionBox"></div>
+      <div class="tide-line" id="tideLine"></div>
+    </div>
     <div id="sceneWrap">
       <canvas id="scene"></canvas>
       <div class="loading3d" id="sceneLoading">正在构建水域…</div>
@@ -441,6 +589,28 @@ button:active{transform:scale(.96);transition:transform .06s}
         <div>已领金币<b id="achGold">0</b></div>
       </div>
       <div id="achBox"></div>
+    </div>
+  </div>
+
+  <!-- ============ 日历 ============ -->
+  <div class="view" id="view-cal">
+    <div class="panel">
+      <div class="panel-title"><span>📅 航海日历</span><span class="sub">每 5 天一次神秘海域 · BOSS 来袭日以红色标注</span></div>
+      <div class="cal-head">
+        <b id="calTitle">第 1 月</b>
+        <div class="nav"><button id="calPrev" class="btn-sm">◀</button><button id="calToday" class="btn-sm">今天</button><button id="calNext" class="btn-sm">▶</button></div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-legend">
+        <span><i style="border-color:#ffd257;background:#2a2210"></i>今天</span>
+        <span><i style="border-color:#a03a3a;background:#2a1214"></i>BOSS 日（每 5 天）</span>
+        <span>点日期查看详情</span>
+      </div>
+      <div class="cal-detail" id="calDetail">点击任意日期查看当天的 BOSS 情报。</div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><span>☠️ 下一次 BOSS 来袭</span><span class="sub" id="calBossSub"></span></div>
+      <div id="calBossInfo" class="hint"></div>
     </div>
   </div>
 </div>
@@ -51131,7 +51301,7 @@ var __wbNet=function(){return Promise.reject(new Error("offline build"))};
    ===================================================================== */
 
 /* ---------------- 1. 常量 ---------------- */
-const DAY_LEN   = 120;   // 一天 2 分钟
+const DAY_LEN   = 60;    // 一天 1 分钟
 const SEA_EVERY = 5;     // 每 5 天一次神秘海域
 const TANK_CAP  = 4;     // 普通展缸初始容量
 const TANK_CAP_MAX = 12; // 所有展缸可花钱扩到的最大容量
@@ -51242,6 +51412,45 @@ const WEATHERS = {
   aurora: { name:'极光', icon:'🌌', val:1.32, hidden:1.6 },
 };
 
+/* ---------- 新增玩法 A：每日委托 ----------
+   每天按天数确定性生成一项委托，难度随天数与海域缓慢提升，奖励与该海域经济挂钩。 */
+const COMMISSION_KINDS = [
+  { id:'catch',   label:'钓上 {n} 条鱼',            base:5,  step:0.35, gold:3.5, fame:0.6 },
+  { id:'quality', label:'钓上 {n} 条优良以上的鱼',  base:3,  step:0.22, gold:5,   fame:0.9 },
+  { id:'perfect', label:'完美抛竿 {n} 次',          base:2,  step:0.10, gold:6,   fame:1.0 },
+  { id:'combo',   label:'达成 {n} 连击',            base:3,  step:0.14, gold:5.5, fame:1.0 },
+  { id:'giant',   label:'钓上 {n} 条巨物',          base:1,  step:0.05, gold:9,   fame:1.6 },
+];
+/* ---------- 新增玩法 B：每日潮汐 ----------
+   潮汐每天轮换，给出明确的正/负增益，鼓励玩家看日历安排出海。 */
+const TIDES = [
+  { id:'slack',  name:'平潮',   icon:'🌊', desc:'风平浪静，咬钩更快',  bite:0.86, value:1.00, hidden:1.00, giant:1.00, tension:1.00 },
+  { id:'spring', name:'大潮',   icon:'🌊', desc:'鱼群活跃，鱼价 +15%', bite:1.00, value:1.15, hidden:1.00, giant:1.00, tension:1.00 },
+  { id:'dark',   name:'暗潮',   icon:'🌑', desc:'深海异动，隐藏鱼概率 ×1.8', bite:1.08, value:1.00, hidden:1.8, giant:1.00, tension:1.12 },
+  { id:'surge',  name:'涌潮',   icon:'⚡', desc:'巨物概率 ×1.6，张力增速 +12%', bite:1.05, value:1.05, hidden:1.00, giant:1.6, tension:1.12 },
+];
+function tideOfDay(day){ return TIDES[(Math.max(1,day|0) - 1) % TIDES.length]; }
+function rollCommission(day, mapIdx){
+  const r = rngFrom((day|0)*7919 + mapIdx*104729);
+  const k = COMMISSION_KINDS[Math.floor(r()*COMMISSION_KINDS.length)];
+  const scale = 1 + Math.max(0,(day|0)-1)*k.step + mapIdx*0.12;
+  let target = Math.max(1, Math.round(k.base*scale));
+  if(k.id === 'combo' || k.id === 'perfect') target = Math.min(target, 8);
+  if(k.id === 'giant') target = Math.min(target, 2);
+  const avg = MAPS[mapIdx].avg;
+  const gold = Math.max(30, Math.round(avg * k.gold * (1 + Math.max(0,(day|0)-1)*0.06)));
+  const fame = Math.max(1, Math.round(k.fame * (1 + mapIdx*0.5)));
+  return { kind:k.id, label:k.label.replace('{n}', target), target, progress:0, done:false, gold, fame, day };
+}
+function commissionProgress(kind, ctx){
+  if(kind === 'catch') return 1;
+  if(kind === 'quality') return ctx.qi >= 1 ? 1 : 0;
+  if(kind === 'perfect') return ctx.perfect ? 1 : 0;
+  if(kind === 'combo') return ctx.combo >= 1 ? 1 : 0;
+  if(kind === 'giant') return ctx.giant ? 1 : 0;
+  return 0;
+}
+
 /* 7 件装修，各 15 级：提升繁荣度与门票倍率 */
 const DECORS = [
   { id:'lamp',   name:'入口红灯笼', icon:'🏮', desc:'暖光招客，门票 +2.2%/级', base:450, tpros:2, tmult:0.022 },
@@ -51303,6 +51512,48 @@ const ROD_COLORS = ['#8a5a2b','#9a8a45','#8d99a6','#cdd8e2','#6fd8ff','#3fa9d9',
 /* ---------------- 2. 状态 ---------------- */
 const SAVE_KEY = 'deep-whisper-v2';
 const SAVE_BAK = 'deep-whisper-v2#bak';
+/* 手动存档独立槽位：不被 6 秒自动保存覆盖 */
+const SAVE_MANUAL = 'deep-whisper-v2#manual';
+const SAVE_MANUAL_BAK = 'deep-whisper-v2#manual#bak';
+/* 开始界面：三个独立存档位（元数据索引 + 各自主/备份档） */
+const SLOT_INDEX_KEY = 'deep-whisper-slot-index';
+const SLOT_ACTIVE_KEY = 'deep-whisper-slot-active';
+const SLOT_PREFIX = 'deep-whisper-v2#slot';
+const SLOT_NAMES = ['存档 1','存档 2','存档 3'];
+const SETTINGS_KEY = 'deep-whisper-settings';
+const DEFAULT_SETTINGS = { vibrate:true, effects:true, autoSave:true, dayTimer:true };
+let SETTINGS = Object.assign({}, DEFAULT_SETTINGS);
+let activeSlot = 1;
+
+function loadSettings(){
+  try{
+    const d = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+    if(d && typeof d === 'object') for(const k in DEFAULT_SETTINGS) SETTINGS[k] = d[k] !== undefined ? !!d[k] : DEFAULT_SETTINGS[k];
+  }catch(e){}
+}
+function saveSettings(){ try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS)); }catch(e){} }
+function slotKeys(i){ return [SLOT_PREFIX + i, SLOT_PREFIX + i + '#bak']; }
+function slotMeta(i){
+  const keys = slotKeys(i);
+  let raw = null;
+  try{ raw = localStorage.getItem(keys[0]) || localStorage.getItem(keys[1]); }catch(e){}
+  if(!raw) return null;
+  try{
+    const d = JSON.parse(raw);
+    return { day:Math.max(1,d.day|0), coins:Math.max(0,Math.floor(Number(d.coins)||0)),
+             rod:clamp(d.rod|0||1,1,11), fame:Math.max(0,Math.floor(Number(d.fame)||0)),
+             catches:Math.max(0,d.catches|0), ts:Number(d.slotTs)||0 };
+  }catch(e){ return null; }
+}
+function loadSlotIndex(){
+  try{ const a = JSON.parse(localStorage.getItem(SLOT_INDEX_KEY) || 'null'); if(Array.isArray(a) && a.length === 3) return a; }catch(e){}
+  /* 兼容旧版：把已有进度放进 1 号位 */
+  const migrated = [false,false,false];
+  try{ if(localStorage.getItem(SAVE_KEY) || localStorage.getItem(SAVE_BAK)) migrated[0] = true; }catch(e){}
+  for(let i=0;i<3;i++) if(slotMeta(i+1)) migrated[i] = true;
+  return migrated;
+}
+function saveSlotIndex(flags){ try{ localStorage.setItem(SLOT_INDEX_KEY, JSON.stringify(flags)); }catch(e){} }
 
 function defaultState(){
   return {
@@ -51322,21 +51573,31 @@ function defaultState(){
     ach: {},                      // id -> 已领取档数
     lastTicket: 0,
     seenMaps: [0,0,0,0,0],   // 首次进入某片海域时的「藏着东西」提示记录
+    daily: { commission: null, tideDay: 0 },  // 每日委托 / 潮汐
+    slotTs: 0,
   };
 }
 let S = defaultState();
 
 function save(){
   /* 双 key 写入：主档损坏时自动回退到备份档，防止进度被清空 */
+  S.slotTs = Date.now();
   let str;
   try{ str = JSON.stringify(S); }catch(e){ return; }
+  /* 当前存档位（开始界面三个独立槽） */
+  try{
+    const ks = slotKeys(activeSlot);
+    localStorage.setItem(ks[0], str);
+    localStorage.setItem(ks[1], str);
+  }catch(e){}
+  /* 兼容旧入口与手动槽 */
   try{ localStorage.setItem(SAVE_KEY, str); }catch(e){}
   try{ localStorage.setItem(SAVE_BAK, str); }catch(e){}
 }
 
-function loadSave(){
-  /* 依次尝试主档与备份档，读坏一个还有另一个 */
-  for(const key of [SAVE_KEY, SAVE_BAK]){
+function loadSave(keys){
+  /* 依次尝试主档与备份档，读坏一个还有另一个；可传入手动槽位 */
+  for(const key of (keys || [SAVE_KEY, SAVE_BAK])){
   try{
     const raw = localStorage.getItem(key);
     if(!raw) continue;
@@ -51372,10 +51633,20 @@ function loadSave(){
     if(Array.isArray(d.bossTank)) b.bossTank = d.bossTank.slice(0, capFromLv(6, b.tankLv[6]));
     if(d.codex && typeof d.codex === 'object') for(const k in d.codex) b.codex[k] = d.codex[k];
     if(d.ach && typeof d.ach === 'object') for(const k in d.ach) b.ach[k] = Math.max(0, d.ach[k]|0);
+    if(d.daily && typeof d.daily === 'object'){
+      const c = d.daily.commission;
+      if(c && typeof c === 'object' && typeof c.kind === 'string')
+        b.daily.commission = { kind:c.kind, label:String(c.label||''), target:Math.max(1,c.target|0),
+          progress:Math.max(0,c.progress|0), done:!!c.done, gold:Math.max(0,Math.round(Number(c.gold)||0)),
+          fame:Math.max(0,c.fame|0), day:Math.max(1,c.day|0) };
+      b.daily.tideDay = Math.max(0, d.daily.tideDay|0);
+    }
+    b.slotTs = Math.max(0, Number(d.slotTs)||0);
     S = b;
-    return;
+    return true;
   }catch(e){}
   }
+  return false;
 }
 
 /* ---------------- 3. 工具 ---------------- */
@@ -51420,6 +51691,7 @@ function busyUI(){
 
 /* ---------- 震动反馈：手机马达 + 屏幕抖动 ---------- */
 function buzz(pattern){
+  if(!SETTINGS.vibrate) return;
   try{ if(navigator.vibrate) navigator.vibrate(pattern); }catch(e){}
 }
 function shakeUI(sel, dur){
@@ -51433,6 +51705,7 @@ function shakeUI(sel, dur){
 /* 特效 */
 let _flashT = 0;
 function edgeFlash(color, a){
+  if(!SETTINGS.effects) return;
   const el = $('#edgeFlash');
   el.style.boxShadow = `inset 0 0 130px 46px ${color}`;
   el.classList.add('on');
@@ -51441,6 +51714,7 @@ function edgeFlash(color, a){
   edgeFlash._t = setTimeout(()=> el.classList.remove('on'), _flashT);
 }
 function banner(text, kind){
+  if(!SETTINGS.effects) return;
   const el = $('#bigBanner');
   el.textContent = text;
   el.className = 'on' + (kind ? ' ' + kind : '');
@@ -51526,6 +51800,8 @@ function makeFish(opts){
   if(hidden) value *= 5.5;
   if(o.giant) value *= 2.4;
   if(o.perfect) value *= 1.12;
+  /* 每日潮汐：大潮 / 涌潮提升鱼价 */
+  value *= tideOfDay(S.day).value;
   value = Math.max(1, Math.round(value));
 
   const struggle = +(m.tough * (0.72 + idx/24) * (hidden ? 2.3 : 1)
@@ -53129,7 +53405,7 @@ function startCast(power, perfect){
     F.flying = true; F.flyT = 0;
     F.flyFrom.copy(F.bobPos);
   }
-  fp.biteTimer = clamp((1.3 + Math.random()*2.0) * (0.82 + power*0.35) * (perfect?0.75:1), 0.6, 4.2);
+  fp.biteTimer = clamp((1.3 + Math.random()*2.0) * (0.82 + power*0.35) * (perfect?0.75:1) * tideOfDay(S.day).bite, 0.5, 4.2);
 
   if(perfect) $('#fishHint').innerHTML = '🎯 <b style="color:#ffd257">完美抛竿！</b>鱼道正中，品质与隐藏鱼概率大幅提升';
   else if(power > 0.66) $('#fishHint').innerHTML = '🌊 远投深水区，大鱼概率提升';
@@ -53138,14 +53414,15 @@ function startCast(power, perfect){
 }
 
 function startBite(){
-  const hiddenChance = 0.055 * wx().hidden * (1 + fp.power*0.5) * (fp.perfect ? 1.6 : 1);
+  const tide = tideOfDay(S.day);
+  const hiddenChance = 0.055 * wx().hidden * tide.hidden * (1 + fp.power*0.5) * (fp.perfect ? 1.6 : 1);
   const hidden = Math.random() < hiddenChance;
-  const giant = Math.random() < 0.05 * (1 + S.map*0.12);
+  const giant = Math.random() < 0.05 * (1 + S.map*0.12) * tide.giant;
   const fish = makeFish({
     hidden, giant,
     luck: fp.perfect ? 0.15 : 0,
     perfect: fp.perfect,
-    valueMult: (fp.perfect ? 1.18 : 1) * (1 + fp.power*0.22),
+    valueMult: (fp.perfect ? 1.18 : 1) * (1 + fp.power*0.22) * tide.value,
     struggleMult: giant ? 1.4 : 1,
   });
   fp.fish = fish;
@@ -53153,7 +53430,7 @@ function startBite(){
   const atk = rodAtk();
   const ratio = fish.struggle / atk;
   fp.reel = clamp(2.3 * Math.pow(Math.max(ratio, 0.06), 0.45), 0.55, 7.5);
-  fp.tRate = clamp(0.10 + 0.30*ratio, 0.075, 0.9);
+  fp.tRate = clamp((0.10 + 0.30*ratio) * tideOfDay(S.day).tension, 0.075, 0.9);
   fp.tension = 0; fp.charge = 0; fp.overt = 0; fp.started = 0;
   fp.surgeT = 0.9 + Math.random()*1.1;
   $('#chargeWrap').classList.add('on');
@@ -53330,6 +53607,7 @@ function landFish(){
 
   toast(`上钩！连击 ×${S.combo}${fish.big ? '　🚨 巨物' : ''}`, '#5cd65c');
   if(F.ready) addRipple(F.bobPos.x, F.bobPos.z, 0.9);
+  updateCommission({ qi:fish.qi, perfect:fp.perfect, combo:S.combo, giant:fish.giant });
   save(); updateTop();
   setTimeout(()=>{ showCatch(fish); }, 420);
 }
@@ -54884,8 +55162,10 @@ function updateTop(){
   const mm = Math.floor(left/60), ss = Math.floor(left%60);
   const leftTxt = `${mm}:${ss<10?'0':''}${ss}`;
   $('#ui-left').textContent = leftTxt;
+  $('#ui-dayfill').style.width = Math.round(S.dayT/DAY_LEN*100) + '%';
   $('#ui-wicon').textContent = wx().icon;
   $('#ui-wx').textContent = wx().name;
+  const wmini = $('#ui-wx-mini'); if(wmini) wmini.textContent = wx().name;
 
   $('#mapBadge').textContent = MAPS[S.map].name;
   $('#rodBadge').textContent = '🎣 ' + RODS[S.rod-1].name;
@@ -54912,6 +55192,109 @@ function settleTicket(){
   return t;
 }
 
+/* ---------- 日历 ---------- */
+let calPage = 1;   // 以 30 天为一页
+function isBossDay(d){ return d % SEA_EVERY === 0; }
+function renderCalendar(){
+  const grid = $('#calGrid');
+  if(!grid) return;
+  const month = calPage;
+  const start = (month-1)*30 + 1;
+  const lead = (start - 1) % 7;   // 第 1 天从周一起算，简单对齐
+  const title = $('#calTitle');
+  if(title) title.textContent = `第 ${month} 月 · 第 ${start}–${month*30} 天`;
+  let html = ['一','二','三','四','五','六','日'].map(w=>`<div class="cal-w">${w}</div>`).join('');
+  for(let i=0;i<lead;i++) html += '<div class="cal-d out"></div>';
+  for(let d=start; d<=month*30; d++){
+    const boss = isBossDay(d);
+    const today = d === S.day;
+    html += `<div class="cal-d${boss?' boss':''}${today?' today':''}" data-day="${d}">
+      <span>${d}</span>${boss?'<span class="bd">☠️ BOSS</span>':''}</div>`;
+  }
+  grid.innerHTML = html;
+  grid.querySelectorAll('.cal-d[data-day]').forEach(el=>{
+    el.addEventListener('click', ()=> showCalDetail(+el.dataset.day));
+  });
+  /* 下一次 BOSS */
+  const nd = nextSeaDay();
+  const left = Math.max(0, nd - S.day);
+  const sub = $('#calBossSub');
+  if(sub) sub.textContent = left === 0 ? '就是今天！' : `还有 ${left} 天`;
+  const info = $('#calBossInfo');
+  if(info){
+    if(isBossDay(S.day)){
+      const bi = currentBossIdx();
+      if(bi >= 0){
+        const b = BOSSES[S.map][bi];
+        info.innerHTML = `⚠️ <b>今日海面起雾</b>：${MAPS[S.map].name} 盘踞着 <b style="color:#ff8a5c">${b.n}</b>（血量 ${fmt(b.hp)}）。<br>点击顶部「⬆ 升级 → 神秘海域」即可前往挑战。`;
+      }else info.innerHTML = '这片海域的 BOSS 已被你全部击破，换一片海域或前往更深处。';
+    }else{
+      info.innerHTML = `下一次神秘海域在 <b>第 ${nd} 天</b> 浮现（${left} 天后）。可提前强化鱼竿、提升水族馆繁荣度，为 BOSS 战做准备。`;
+    }
+  }
+}
+function showCalDetail(d){
+  const el = $('#calDetail');
+  if(!el) return;
+  const boss = isBossDay(d);
+  let html = `<b>第 ${d} 天</b> · ${d === S.day ? '今天' : d < S.day ? '已过去' : '未来'}<br>`;
+  if(boss){
+    const mi = S.map;
+    const b0 = BOSSES[mi][0], b1 = BOSSES[mi][1];
+    html += `<span class="warn">☠️ 神秘海域浮现日</span><br>${MAPS[mi].name} 的守卫：<b>${b0.n}</b>（${fmt(b0.hp)} HP）→ <b>${b1.n}</b>（${fmt(b1.hp)} HP）`;
+  }else{
+    html += '平静的日常。适合钓鱼、经营水族馆、强化鱼竿。';
+  }
+  const tide = tideOfDay(d);
+  html += `<br>🌊 潮汐：<b>${tide.name}</b> · ${tide.desc}`;
+  el.innerHTML = html;
+}
+function initCalendar(){
+  const go = (delta)=>{ calPage = clamp(calPage + delta, 1, 999); renderCalendar(); };
+  $('#calPrev').onclick = ()=> go(-1);
+  $('#calNext').onclick = ()=> go(1);
+  $('#calToday').onclick = ()=>{ calPage = Math.max(1, Math.ceil(S.day/30)); renderCalendar(); showCalDetail(S.day); };
+}
+
+/* ---------- 每日委托 / 潮汐 ---------- */
+function ensureDaily(){
+  if(!S.daily || typeof S.daily !== 'object') S.daily = { commission:null, tideDay:0 };
+  if(!S.daily.commission || S.daily.commission.day !== S.day || S.daily.tideDay !== S.day){
+    S.daily.commission = rollCommission(S.day, S.map);
+    S.daily.tideDay = S.day;
+    save();
+  }
+}
+function updateCommission(ctx){
+  ensureDaily();
+  const c = S.daily.commission;
+  if(c.done) return;
+  /* 连击类：必须当场达到目标连击数才算完成，不是每次上鱼累加 */
+  if(c.kind === 'combo'){ if((ctx && ctx.combo || 0) >= c.target) c.progress = c.target; }
+  else c.progress += commissionProgress(c.kind, ctx || {});
+  if(c.progress >= c.target){
+    c.progress = c.target; c.done = true;
+    S.coins += c.gold; S.totalEarned += c.gold; S.fame += c.fame;
+    toast(`📜 委托完成！+${kfmt(c.gold)} 💰 · +${c.fame} 🌟`, '#c9b6ff');
+    banner('每日委托达成！', 'cool'); buzz([30,40,30]);
+    save(); renderCommission(); updateTop(); renderAch();
+  }else renderCommission();
+}
+function renderCommission(){
+  const box = $('#commissionBox');
+  if(!box) return;
+  ensureDaily();
+  const c = S.daily.commission;
+  box.className = 'commission' + (c.done ? ' done' : '');
+  box.innerHTML = `
+    <div class="ch"><span>📜 今日委托 · <b>${c.label}</b></span><span>${c.done ? '✅ 已完成' : `${Math.min(c.progress,c.target)}/${c.target}`}</span></div>
+    <div class="cd">奖励 <b>${kfmt(c.gold)}</b> 💰 · <b>${c.fame}</b> 🌟　${c.done ? '明日刷新新委托' : '完成自动结算'}</div>
+    <div class="cbar"><i style="width:${Math.min(100,Math.round(c.progress/c.target*100))}%"></i></div>`;
+  const tide = tideOfDay(S.day);
+  const tl = $('#tideLine');
+  if(tl) tl.innerHTML = `<span class="tide-tag">${tide.icon} ${tide.name}</span> ${tide.desc}　<span style="color:#6b7d96">每日天气 <b id="ui-wx-mini"></b></span>`;
+}
+
 function advanceDay(){
   settleTicket();
   S.day++;
@@ -54925,6 +55308,9 @@ function advanceDay(){
   renderUp();
   renderAqua();
   renderAch();
+  ensureDaily();
+  renderCommission();
+  renderCalendar();
   if(S.day % SEA_EVERY === 0) showSeaPrompt();
 }
 
@@ -54951,18 +55337,30 @@ function showSeaPrompt(){
 /* =====================================================================
    16. 事件绑定
    ===================================================================== */
-$$('.tabs button').forEach(btn=>{
-  btn.addEventListener('click', ()=>{
-    currentTab = btn.dataset.tab;
-    $$('.tabs button').forEach(b=> b.classList.toggle('active', b === btn));
-    $$('.view').forEach(v=> v.classList.toggle('active', v.id === 'view-' + currentTab));
-    if(currentTab === 'up') renderUp();
-    if(currentTab === 'aqua') renderAqua();
-    if(currentTab === 'codex') renderCodex();
-    if(currentTab === 'ach') renderAch();
-    if(currentTab === 'fish' && fp.state === 'idle') fpIdle();
-    save();
-  });
+function activateTab(name){
+  currentTab = name;
+  $$('.tabs button[data-tab]').forEach(b=> b.classList.toggle('active', b.dataset.tab === name));
+  $$('.view').forEach(v=> v.classList.toggle('active', v.id === 'view-' + name));
+  if(name === 'up') renderUp();
+  if(name === 'aqua') renderAqua();
+  if(name === 'codex') renderCodex();
+  if(name === 'ach') renderAch();
+  if(name === 'cal'){ calPage = Math.max(1, Math.ceil(S.day/30)); renderCalendar(); }
+  if(name === 'fish'){ renderCommission(); if(fp.state === 'idle') fpIdle(); }
+  save();
+}
+$$('.tabs button[data-tab]').forEach(btn=>{
+  btn.addEventListener('click', ()=> activateTab(btn.dataset.tab));
+});
+/* 点击顶栏「第 N 天」直接打开日历，并定位到当前天所在页 */
+$('#dayStat').addEventListener('click', ()=>{ activateTab('cal'); });
+/* 返回主界面（开始界面 / 存档选择） */
+$('#homeTab').addEventListener('click', ()=>{
+  save();
+  try{ activateTab('fish'); }catch(e){}
+  menuOpen = true;
+  renderSlots();
+  $('#startScreen').classList.remove('hidden');
 });
 
 castBtn.addEventListener('pointerdown', e=>{ e.preventDefault(); beginCharge(); });
@@ -55193,43 +55591,209 @@ $('#tankOverlay').addEventListener('click', e=>{
   if(e.target === $('#tankOverlay')) $('#tankOverlay').classList.add('hidden');
 });
 
+/* ---------- 手动存档 / 读档 ---------- */
+function saveManual(){
+  let str;
+  try{ str = JSON.stringify(S); }catch(e){ return false; }
+  let ok = false;
+  try{ localStorage.setItem(SAVE_MANUAL, str); localStorage.setItem(SAVE_MANUAL_BAK, str); ok = true; }catch(e){}
+  return ok;
+}
+
+$('#saveManual').onclick = ()=>{
+  if(saveManual()){ toast('手动存档成功', '#8ee36b'); buzz(25); }
+  else toast('存档失败：本地存储不可用', '#ff6b6b');
+};
+
+$('#loadManual').onclick = ()=>{
+  const has = [SAVE_MANUAL, SAVE_MANUAL_BAK].some(k=>{
+    try{ return !!localStorage.getItem(k); }catch(e){ return false; }
+  });
+  if(!has){ toast('暂无手动存档', '#ffb036'); return; }
+  if(!confirm('读取手动存档将覆盖当前进度（自动存档不受影响），确定继续？')) return;
+  if(!loadSave([SAVE_MANUAL, SAVE_MANUAL_BAK])){ toast('手动存档损坏，读取失败', '#ff6b6b'); return; }
+  save();  /* 立即同步到自动档，避免 6 秒后回写旧进度 */
+  /* 直接丢弃读档前的运行时对局，避免 bjLeave() 把旧对局写回新档 */
+  BJ.on = false;
+  $('#bjOverlay').classList.add('hidden');
+  catchOpen = false;
+  $('#catchOverlay').classList.add('hidden');
+  $('#tankOverlay').classList.add('hidden');
+  $('#seaModal').classList.add('hidden');
+  try{ fpIdle('intro'); }catch(e){}
+  updateTop(); renderUp(); renderAqua(); renderCodex(); renderAch();
+  toast('已读取手动存档', '#9ad8ff'); buzz(25);
+};
+
 $('#resetBtn').onclick = ()=>{
-  if(confirm('确定重置全部进度？')){ localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_BAK); location.reload(); }
+  if(confirm('确定重置全部进度？')){
+    localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_BAK);
+    localStorage.removeItem(SAVE_MANUAL); localStorage.removeItem(SAVE_MANUAL_BAK);
+    location.reload();
+  }
 };
 
 /* =====================================================================
    17. 主循环
    ===================================================================== */
 let lastTick = performance.now(), uiAcc = 0, saveAcc = 0;
+let menuOpen = true;   /* 开始界面显示时暂停时间与场景，避免后台偷偷过天 */
 
 function loop(ts){
   const dt = Math.min(0.1, (ts - lastTick)/1000) || 0;
   lastTick = ts;
   animT += dt;
 
-  if(currentTab === 'fish'){ updateFP(dt); renderScene(dt); }
-  if(catchOpen) renderCatchViewer(dt);
-  if(BJ.on) renderBoss(dt);
-  if(!$('#tankOverlay').classList.contains('hidden')) renderTank(dt);
+  if(!menuOpen){
+    if(currentTab === 'fish'){ updateFP(dt); renderScene(dt); }
+    if(catchOpen) renderCatchViewer(dt);
+    if(BJ.on) renderBoss(dt);
+    if(!$('#tankOverlay').classList.contains('hidden')) renderTank(dt);
 
-  if(!busyUI()){
-    S.dayT += dt;
-    if(S.dayT >= DAY_LEN) advanceDay();
+    if(!busyUI()){
+      S.dayT += dt;
+      if(S.dayT >= DAY_LEN) advanceDay();
+    }
+
+    saveAcc += dt;
+    if(SETTINGS.autoSave && saveAcc > 6){ saveAcc = 0; save(); }
   }
 
   uiAcc += dt;
   if(uiAcc > 0.25){ uiAcc = 0; updateTop(); }
 
-  saveAcc += dt;
-  if(saveAcc > 6){ saveAcc = 0; save(); }
-
   requestAnimationFrame(loop);
 }
 
+/* =====================================================================
+   开始界面 / 存档位 / 设置
+   ===================================================================== */
+let gameBooted = false;
+let slotIndex = [false,false,false];
+
+function renderSlots(){
+  slotIndex = loadSlotIndex();
+  const list = $('#slotList');
+  if(!list) return;
+  let html = '';
+  for(let i=1;i<=3;i++){
+    const meta = slotMeta(i);
+    const name = SLOT_NAMES[i-1];
+    if(meta){
+      const d = new Date(meta.ts);
+      const ts = meta.ts ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}` : '未知时间';
+      html += `<div class="slot">
+        <div class="si">${i===1?'🎣':i===2?'🐠':'🌀'}</div>
+        <div class="sb"><div class="sn">${name}</div>
+          <div class="sd">第 ${meta.day} 天 · ${kfmt(meta.coins)} 💰 · Lv.${meta.rod} 鱼竿<br>${meta.catches} 条渔获 · ${ts}</div></div>
+        <div class="sa"><button class="btn-sm btn-green" data-enter="${i}">进入</button><button class="btn-sm btn-red" data-del="${i}">删除</button></div>
+      </div>`;
+    }else{
+      html += `<div class="slot empty">
+        <div class="si">➕</div>
+        <div class="sb"><div class="sn">${name} · 空</div><div class="sd">新建后从第一天开始</div></div>
+        <div class="sa"><button class="btn-sm" data-new="${i}">新建</button></div>
+      </div>`;
+    }
+  }
+  list.innerHTML = html;
+  list.querySelectorAll('[data-enter]').forEach(b=> b.onclick = ()=> enterSlot(+b.dataset.enter));
+  list.querySelectorAll('[data-new]').forEach(b=> b.onclick = ()=> newSlot(+b.dataset.new));
+  list.querySelectorAll('[data-del]').forEach(b=> b.onclick = ()=> deleteSlot(+b.dataset.del));
+}
+
+function newSlot(i){
+  if(slotMeta(i) && !confirm(`${SLOT_NAMES[i-1]} 已有存档，确定覆盖吗？`)) return;
+  activeSlot = i;
+  try{ localStorage.setItem(SLOT_ACTIVE_KEY, String(i)); }catch(e){}
+  S = defaultState();
+  S.daily.commission = rollCommission(S.day, S.map);
+  S.daily.tideDay = S.day;
+  save();
+  slotIndex[i-1] = true; saveSlotIndex(slotIndex);
+  renderSlots();
+  startGame();
+}
+function deleteSlot(i){
+  if(!slotMeta(i)){ toast('该存档位为空', '#ffb036'); return; }
+  if(!confirm(`确定删除 ${SLOT_NAMES[i-1]}？此操作不可恢复！`)) return;
+  const ks = slotKeys(i);
+  try{ localStorage.removeItem(ks[0]); localStorage.removeItem(ks[1]); }catch(e){}
+  slotIndex[i-1] = false; saveSlotIndex(slotIndex);
+  renderSlots(); toast('存档已删除', '#ff8a5c');
+}
+function enterSlot(i){
+  if(!slotMeta(i)){ toast('该存档位为空，请先新建', '#ffb036'); return; }
+  activeSlot = i;
+  try{ localStorage.setItem(SLOT_ACTIVE_KEY, String(i)); }catch(e){}
+  if(!loadSave(slotKeys(i))){ loadSave(); }
+  startGame();
+}
+function startGame(){
+  $('#startScreen').classList.add('hidden');
+  menuOpen = false;
+  lastTick = performance.now();
+  if(gameBooted){ refreshAll(); return; }
+  gameBooted = true;
+  bootGame();
+}
+function refreshAll(){
+  /* 已启动过：仅重建当前存档的 UI 与场景状态，不重复绑定事件 */
+  try{
+    if(F.ready){ F.lastMap = -1; F.lastRod = -1; }
+    buildScene(); buildRod();
+  }catch(e){}
+  try{ fpIdle('intro'); }catch(e){}
+  ensureDaily(); renderCommission(); renderCalendar();
+  updateTop(); renderUp(); renderAqua(); renderCodex(); renderAch();
+}
+
+/* ---------- 设置面板 ---------- */
+const SETTING_DEFS = [
+  { key:'vibrate', icon:'📳', name:'震动反馈', desc:'上鱼、委托完成等触感提示' },
+  { key:'effects', icon:'✨', name:'屏幕特效', desc:'闪光、横幅、镜头震动' },
+  { key:'autoSave', icon:'💾', name:'自动存档', desc:'每 6 秒自动保存到当前存档位' },
+  { key:'dayTimer', icon:'⏱️', name:'显示倒计时', desc:'顶栏显示当天剩余时间与进度条' },
+];
+function renderSettings(){
+  const body = $('#settingsBody');
+  if(!body) return;
+  body.innerHTML = SETTING_DEFS.map(s=>`
+    <div class="set-row">
+      <div class="set-info"><b>${s.icon} ${s.name}</b><small>${s.desc}</small></div>
+      <button class="toggle${SETTINGS[s.key]?' on':''}" data-set="${s.key}"><i></i></button>
+    </div>`).join('');
+  body.querySelectorAll('[data-set]').forEach(b=>{
+    b.onclick = ()=>{
+      const k = b.dataset.set;
+      SETTINGS[k] = !SETTINGS[k]; saveSettings(); renderSettings(); applySettings();
+      toast(`${SETTING_DEFS.find(s=>s.key===k).name}：${SETTINGS[k]?'开':'关'}`, '#9ad8ff');
+    };
+  });
+}
+function applySettings(){
+  $('#ui-left').style.display = SETTINGS.dayTimer ? '' : 'none';
+  const bar = $('#ui-daybar'); if(bar) bar.style.display = SETTINGS.dayTimer ? '' : 'none';
+}
+
+/* 开始界面按钮 */
+$('#startSettings').onclick = ()=>{ renderSettings(); $('#settingsOverlay').classList.remove('hidden'); };
+$('#settingsClose').onclick = ()=> $('#settingsOverlay').classList.add('hidden');
+$('#startHelp').onclick = ()=> $('#helpOverlay').classList.remove('hidden');
+$('#helpClose').onclick = ()=> $('#helpOverlay').classList.add('hidden');
+
 /* ---------------- 初始化 ---------------- */
 function init(){
-  loadSave();
-  save();   /* 若从备份档恢复，立刻把好数据同步回主档，避免刷新再次读坏 */
+  loadSettings(); applySettings();
+  /* 恢复上次进入的存档位（不直接开始，先显示开始界面） */
+  try{ const a = parseInt(localStorage.getItem(SLOT_ACTIVE_KEY),10); if(a>=1 && a<=3) activeSlot = a; }catch(e){}
+  renderSlots(); renderSettings();
+  initCalendar();
+}
+
+function bootGame(){
+  if(!S.daily) S.daily = { commission:null, tideDay:0 };
+  ensureDaily();
   try{
     buildScene();
     buildRod();
@@ -55245,6 +55809,7 @@ function init(){
   renderAqua();
   renderCodex();
   renderAch();
+  renderCommission(); renderCalendar();
   spawnClowns();
   const ld = $('#sceneLoading');
   if(F.ready && ld) ld.classList.add('hidden');
