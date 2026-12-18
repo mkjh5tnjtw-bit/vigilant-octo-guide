@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><title>深渊低语 · 无头冒烟探针</title></head>
+<body>
+<!--
+  无头 Chrome 冒烟探针（供 tests/smoke-checklist.md 调用）
+  用法：本地静态服务器 serve 项目根目录后访问 /tests/smoke-harness.html
+        chrome --headless=new --use-gl=angle --use-angle=swiftshader ... --dump-dom <URL>
+  原理：fetch index.html → 写入同源 iframe（先注入 error 捕获脚本，再放原文），
+        因而可拿到真实的 window.__ERRORS__ 与全部运行时探针。
+  注意：F / S / TV / activeSlot 等是经典脚本的全局「词法绑定」（const/let），
+        不是 window 属性，必须用 iframe.contentWindow.eval() 访问。
+  输出：<pre id="smoke-result">SMOKE_RESULT={...JSON...}</pre>
+-->
+<pre id="smoke-result">SMOKE_RESULT={"status":"PENDING"}</pre>
+<iframe id="game" style="width:960px;height:640px;border:0"></iframe>
+<script>
+(function () {
+  'use strict';
+  var out = document.getElementById('smoke-result');
+  var harnessErrors = [];
+  function done(o) { out.textContent = 'SMOKE_RESULT=' + JSON.stringify(o); document.title = 'SMOKE DONE'; }
+  function safe(label, fn) { try { return fn(); } catch (e) { harnessErrors.push(label + ': ' + (e && e.message ? e.message : e)); return null; } }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function countPhys(g) {
+    var phys = 0, phong = 0, irid = 0;
+    if (g) g.traverse(function (o) {
+      if (o.isMesh && o.material) {
+        var ms = Array.isArray(o.material) ? o.material : [o.material];
+        ms.forEach(function (m) {
+          if (m.isMeshPhysicalMaterial) { phys++; if (m.iridescence > 0) irid++; }
+          if (m.isMeshPhongMaterial) phong++;
+        });
+      }
+    });
+    return { physical: phys, phong: phong, iridescenceNonZero: irid };
+  }
+
+  async function run() {
+    var base = new URL('../', location.href).href;
+    var html = await (await fetch(base + 'index.html')).text();
+    var f = document.getElementById('game');
+    var d = f.contentDocument;
+    var capture = '<script>window.__ERRORS__=[];' +
+      'window.addEventListener("error",function(e){window.__ERRORS__.push(String(e.message||e))});' +
+      'window.addEventListener("unhandledrejection",function(e){window.__ERRORS__.push("rejection:"+String(e.reason))});' +
+      'var _ce=window.console.error;window.console.error=function(){window.__ERRORS__.push("console.error:"+Array.prototype.join.call(arguments," "));_ce.apply(console,arguments)};' +
+      '<\/script>';
+    d.open();
+    d.write('<base href="' + base + '">' + capture + html);
+    d.close();
+
+    var w = f.contentWindow;
+    for (var i = 0; i < 60 && !(w.REAL && typeof w.bootGame === 'function'); i++) await sleep(50);
+    await sleep(300);
+    /* 关键：全局词法绑定只能经 eval 取得 */
+    var ev = function (expr) { return w.eval(expr); };
+    var F = safe('eval F', function () { return ev('F'); });
+    var TV = safe('eval TV', function () { return ev('TV'); });
+    var S = safe('eval S', function () { return ev('S'); });
+
+    /* ---- 启动游戏并强制反复渲染，触发 shader 编译 / 帧钩子 ---- */
+    safe('newSlot', function () { w.newSlot(1); });
+    safe('startGame', function () { w.startGame(); });
+    for (var k = 0; k < 40; k++) safe('renderScene', function () { w.renderScene(0.016); });
+    await sleep(300);
+
+    var R = { status: 'DONE', errors: w.__ERRORS__ || [], harnessErrors: harnessErrors, checks: {} };
+    var C = R.checks;
+
+    /* 模块加载顺序 / 探针 */
+    C.three = typeof w.THREE;
+    C.bootGame = typeof w.bootGame;
+    C.webglInfo = w.__WEBGL_INFO__ || null;
+    C.fallbackShown = !!w.document.getElementById('webglFallback');
+    C.perf = w.__PERF__ ? w.__PERF__.stats() : null;
+    C.perfBounds = w.__PERF__ ? { minDPR: w.__PERF__.state.minDPR, maxDPR: w.__PERF__.state.maxDPR,
+      enabled: w.__PERF__.state.enabled, listeners: w.__PERF__.listeners.length } : null;
+    C.real = w.REAL ? { version: w.REAL.version, enabled: w.REAL.enabled, modules: w.REAL.modules, t: +w.REAL.t.toFixed(2),
+      sceneHooks: w.REAL.sceneHooks.length, fishHooks: w.REAL.fishHooks.length,
+      frameHooks: w.REAL.frameHooks.length, tankHooks: w.REAL.tankHooks.length } : null;
+    C.artfx = w.ARTFX ? { enabled: w.ARTFX.enabled } : 'not-loaded';
+    C.F = F ? { ready: F.ready, renderer: !!F.renderer, waterU: !!F.waterU, skyU: !!F.skyU,
+      waterRealU: !!F.waterRealU, skyRealU: !!F.skyRealU, sun: !!F.sun, hemi: !!F.hemi } : null;
+    C.dprNow = safe('DPR()', function () { return ev('DPR()'); });
+    C.slotCount = w.document.querySelectorAll('#slotList .slot').length;
+    C.canvas = (function () { var c = w.document.querySelector('#scene'); return c ? { w: c.width, h: c.height, cw: c.clientWidth, ch: c.clientHeight } : null; })();
+
+    /* shader 注入 */
+    var water = null, sky = null;
+    if (F && F.scene) F.scene.traverse(function (o) {
+      if (o.material && o.material.isShaderMaterial && o.material.uniforms) {
+        if (o.material.uniforms.uShallow) water = o;
+        if (o.material.uniforms.uTop && o.material.uniforms.uBot) sky = o;
+      }
+    });
+    C.shader = {
+      waterFound: !!water, skyFound: !!sky,
+      waterGerstner: !!(water && /gerstner/.test(water.material.vertexShader)),
+      waterFresnel: !!(water && /fres/.test(water.material.fragmentShader)),
+      waterTransparent: !!(water && water.material.transparent),
+      skyScatter: !!(sky && /uSunCol/.test(sky.material.fragmentShader)),
+      uTimeAdvanced: F && F.waterU ? +F.waterU.uTime.value.toFixed(2) : null,
+      skyUTime: F && F.skyRealU ? +F.skyRealU.uTime.value.toFixed(2) : null
+    };
+
+    /* 鱼模型材质 */
+    var fishGroup = safe('buildFishModel', function () { return w.buildFishModel(w.makeFish({}), {}); });
+    C.fish = countPhys(fishGroup);
+    C.fish.built = !!fishGroup;
+    C.fish.bodyMatPhysical = !!(fishGroup && fishGroup.userData && fishGroup.userData.bodyMat && fishGroup.userData.bodyMat.isMeshPhysicalMaterial);
+    C.fish.mapIsCanvas = !!(fishGroup && fishGroup.userData && fishGroup.userData.bodyMat &&
+      fishGroup.userData.bodyMat.map && fishGroup.userData.bodyMat.map.image && fishGroup.userData.bodyMat.map.image.getContext);
+
+    /* 展缸 */
+    C.tankBefore = TV ? { ready: TV.ready, realLightAdded: !!TV._realLightAdded } : null;
+    safe('openTank', function () { w.openTank(0); });
+    for (var t = 0; t < 10; t++) safe('renderTank', function () { w.renderTank(0.016); });
+    var tankPhys = 0, tankSand = 0, tankSurface = 0;
+    if (TV && TV.decor) TV.decor.traverse(function (o) {
+      if (o.isMesh && o.material) {
+        if (o.material.isMeshPhysicalMaterial) tankPhys++;
+        if (o.userData.realSand) tankSand++;
+        if (o.userData.realSurface) tankSurface++;
+      }
+    });
+    C.tank = { ready: TV ? TV.ready : null, realLightAdded: !!(TV && TV._realLightAdded),
+      physical: tankPhys, sand: tankSand, surface: tankSurface, idx: TV ? TV.idx : null };
+
+    /* 存档：三槽位 + 双 key 备份 + 损坏回退 */
+    var save = {};
+    safe('save', function () {
+      /* 注意：newSlot() 会执行 S = defaultState() 重新绑定全局 S，
+         所以这里必须每次经 eval 取当前绑定，不能缓存旧对象引用。 */
+      ev('S.coins = 12345'); ev('activeSlot = 2'); w.save();
+      save.slot2 = !!w.localStorage.getItem(w.slotKeys(2)[0]);
+      save.slot2bak = !!w.localStorage.getItem(w.slotKeys(2)[1]);
+      save.meta2 = w.slotMeta(2);
+      var raw = w.localStorage.getItem(w.slotKeys(2)[0]);
+      w.localStorage.setItem(w.slotKeys(2)[0], '{broken-json');
+      save.fallback = w.loadSave(w.slotKeys(2));
+      save.coinsAfterFallback = ev('S.coins');
+      w.localStorage.setItem(w.slotKeys(2)[0], raw);
+      save.activeKey = w.localStorage.getItem(ev('SLOT_ACTIVE_KEY'));
+      save.indexKey = w.localStorage.getItem(ev('SLOT_INDEX_KEY'));
+      ev('S.coins = 300'); ev('activeSlot = 1');
+    });
+    C.save = save;
+
+    /* 写实层开关 */
+    C.toggle = safe('setEnabled', function () {
+      var t0 = w.REAL.t;
+      w.REAL.setEnabled(false);
+      var disabled = w.REAL.enabled;
+      for (var j = 0; j < 5; j++) w.renderScene(0.016);
+      var t1 = w.REAL.t;
+      w.REAL.setEnabled(true);
+      for (var j2 = 0; j2 < 5; j2++) w.renderScene(0.016);
+      return { disabled: disabled === false, tFrozen: t1 === t0, tResumed: w.REAL.t > t1, enabledBack: w.REAL.enabled };
+    });
+
+    /* 帧钩子泄漏：重复 buildScene() 后再计数 */
+    C.hookGrowth = safe('hookGrowth', function () {
+      var before = w.REAL.frameHooks.length;
+      w.buildScene();
+      return { before: before, afterBuildScene: w.REAL.frameHooks.length,
+        sceneHooks: w.REAL.sceneHooks.length, grew: w.REAL.frameHooks.length > before };
+    });
+
+    /* 动态 DPR：伪造低帧率，等 perf 引擎每秒评估一次 */
+    C.dprAdaptive = safe('dprAdaptive', function () {
+      var st = w.__PERF__.state;
+      var start = st.target;
+      st.fps = 20; st.lastSample = w.performance.now() - 1200;
+      return new Promise(function (resolve) { setTimeout(function () {
+        var after = st.target;
+        st.fps = 60; st.lastSample = w.performance.now();
+        resolve({ startTarget: start, afterLowFpsTarget: after, lowered: after < start,
+          minBound: st.minDPR, dprFn: ev('DPR()') });
+      }, 1400); });
+    });
+    C.dprAdaptive = await C.dprAdaptive;
+
+    /* 后台可见性暂停：document.hidden 时 perf 引擎停止计帧，主循环仍受 menuOpen 控制 */
+    C.visibility = safe('visibility', function () {
+      var dayT0 = ev('S.dayT');
+      Object.defineProperty(w.document, 'hidden', { configurable: true, get: function () { return true; } });
+      w.document.dispatchEvent(new w.Event('visibilitychange'));
+      var hiddenFlag = w.__PERF__.stats().hidden;
+      Object.defineProperty(w.document, 'hidden', { configurable: true, get: function () { return false; } });
+      w.document.dispatchEvent(new w.Event('visibilitychange'));
+      return { perfHiddenFlag: hiddenFlag, perfHiddenAfterRestore: w.__PERF__.stats().hidden,
+        dayT0: +dayT0.toFixed(3), menuOpen: ev('menuOpen') };
+    });
+
+    done(R);
+  }
+  run().catch(function (e) { done({ status: 'HARNESS_FAIL', error: String(e && e.stack || e), harnessErrors: harnessErrors }); });
+})();
+</script>
+</body>
+</html>
