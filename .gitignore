@@ -1,0 +1,14 @@
+# 临时 / 测试文件
+_smoke*.html
+*.tmp
+*.log
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 依赖（本项目零依赖，若日后引入请保留）
+node_modules/
+build/
