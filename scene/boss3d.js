@@ -203,6 +203,7 @@ function renderUp(){
       战败或中途撤退后 BOSS 会<b>满血恢复</b> —— 下次挑战从满血开始，先升级鱼竿再战。
     </div>
   `;
+  if(typeof renderBaitShop === 'function') renderBaitShop();
 }
 /* =====================================================================
    12. 图鉴
@@ -348,6 +349,8 @@ const ACH_VAL = {
   perfect: ()=> S.perfects,
   hidden:  ()=> S.hiddens,
   vet:     ()=> S.day,
+  hook:    ()=> S.perfectHooks | 0,
+  orders:  ()=> S.ordersDone | 0,
 };
 
 function achClaimedGold(){
@@ -455,4 +458,5 @@ function renderAqua(){
   $$('#aquaGrid [data-tank]').forEach(el=>{
     el.onclick = ()=> openTank(+el.dataset.tank);
   });
+  if(typeof renderOrders === 'function') renderOrders();
 }

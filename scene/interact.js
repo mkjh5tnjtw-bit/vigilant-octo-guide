@@ -8,7 +8,11 @@
     pts.set(e.pointerId, { x:e.clientX, y:e.clientY });
     if(pts.size === 1){
       lx = e.clientX; ly = e.clientY; sx0 = lx; sy0 = ly; moved = false;
-      if(fp.state === 'biting') fp.holding = true;
+      if(fp.state === 'biting'){
+        /* 提竿窗口内：轻点先结算黄金提竿判定，再进入长按收线 */
+        if(fp.hookOpen && typeof hookInput === 'function') hookInput();
+        fp.holding = true;
+      }
       try{ sw.setPointerCapture(e.pointerId); }catch(err){}
     }else if(pts.size === 2){
       const a = [...pts.values()];

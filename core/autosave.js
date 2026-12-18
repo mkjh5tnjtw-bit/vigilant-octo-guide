@@ -6,7 +6,10 @@ document.addEventListener('keydown', e=>{
   if(e.code === 'Space'){
     if(busyUI() || !isTabFish()) return;
     e.preventDefault();
-    if(fp.state === 'biting'){ fp.holding = true; return; }
+    if(fp.state === 'biting'){
+      if(fp.hookOpen && !e.repeat && typeof hookInput === 'function') hookInput();
+      fp.holding = true; return;
+    }
     if(fp.state === 'idle' && !e.repeat) beginCharge();
   }
 });

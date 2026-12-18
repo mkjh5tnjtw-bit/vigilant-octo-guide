@@ -119,6 +119,17 @@ const COMMISSION_KINDS = [
   { id:'combo',   label:'达成 {n} 连击',            base:3,  step:0.14, gold:5.5, fame:1.0 },
   { id:'giant',   label:'钓上 {n} 条巨物',          base:1,  step:0.05, gold:9,   fame:1.6 },
 ];
+/* ---------- 新增玩法 C：饵料（每次抛竿消耗 1 份，可随时切换） ---------- */
+const BAITS = [
+  { id:'none',  name:'空钩',     icon:'🪝', price:0,    bite:1.00, luck:0,    hidden:1.0, giant:1.0,  value:1.0,  struggle:1.0,  desc:'不挂饵，无任何加成。' },
+  { id:'worm',  name:'红虫',     icon:'🪱', price:10,   bite:0.78, luck:0.02, hidden:1.0, giant:1.0,  value:1.0,  struggle:1.0,  desc:'腥味招鱼，咬钩等待时间 −22%。' },
+  { id:'corn',  name:'蜜香玉米', icon:'🌽', price:45,   bite:0.92, luck:0.24, hidden:1.0, giant:1.05, value:1.0,  struggle:1.0,  desc:'甜香留鱼，品质运气 +0.24，更容易出高品。' },
+  { id:'glow',  name:'夜光珠饵', icon:'🟢', price:260,  bite:0.90, luck:0.06, hidden:2.5, giant:1.0,  value:1.10, struggle:1.0,  desc:'幽光诱惑，变异隐藏鱼概率 ×2.5，鱼价 +10%。' },
+  { id:'giant', name:'巨物腥饵', icon:'🐙', price:980,  bite:0.95, luck:0.05, hidden:1.15, giant:2.8, value:1.0,  struggle:1.08, desc:'浓腥重窝，巨物概率 ×2.8（挣扎强度 +8%）。' },
+  { id:'feast', name:'秘制香饵', icon:'🍯', price:4800, bite:0.70, luck:0.22, hidden:1.7, giant:1.8,  value:1.20, struggle:1.0,  desc:'祖传配方：快咬、品质、隐藏、巨物、鱼价 +20% 全面提升。' },
+];
+function baitById(id){ return BAITS.find(b=> b.id === id) || BAITS[0]; }
+
 /* ---------- 新增玩法 B：每日潮汐 ----------
    潮汐每天轮换，给出明确的正/负增益，鼓励玩家看日历安排出海。 */
 const TIDES = [
@@ -203,6 +214,10 @@ const ACHS = [
     tiers:[1,3,8,15], gold:[300,1500,6000,20000], fame:[4,10,24,50] },
   { id:'vet', name:'深渊常客', icon:'📅', desc:'累计度过 {n} 天',
     tiers:[5,15,30,50], gold:[200,900,3500,12000], fame:[3,8,18,40] },
+  { id:'hook', name:'黄金手', icon:'✋', desc:'完美提竿 {n} 次',
+    tiers:[3,15,60], gold:[200,1200,6000], fame:[2,8,22] },
+  { id:'orders', name:'供货达人', icon:'📋', desc:'交付采购订单 {n} 单',
+    tiers:[1,10,40,100], gold:[300,1800,9000,40000], fame:[4,12,30,70] },
 ];
 
 const ROD_COLORS = ['#8a5a2b','#9a8a45','#8d99a6','#cdd8e2','#6fd8ff','#3fa9d9','#b48cff','#ff9f43','#7fe6c8','#ff5ea8','#ffd257'];

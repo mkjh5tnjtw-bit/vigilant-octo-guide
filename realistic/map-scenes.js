@@ -445,7 +445,7 @@
       mq.position.set((m % 2 ? -1 : 1) * (4 + m * 3.2), 0.9 + m * 0.35, -5.5 - m * 4.8);
       g.add(mq);
       (function (pl, ph, bx) {
-        anim(function (dt, t) { pl.position.x = bx + Math.sin(t * 0.12 + ph) * 2.2; });
+        anim(function (dt, t) { pl.position.x = bx + Math.sin(t * 0.055 + ph) * 2.0; });
       })(mq, m * 1.7, mq.position.x);
     }
 
@@ -904,7 +904,7 @@
     var fall = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 5.6), fallMat);
     fall.position.set(-11.6, 2.9, -14.2); fall.rotation.y = 0.38;
     g.add(fall);
-    anim(function (dt, t) { lava.offset.y -= dt * 0.055; lava.offset.x += dt * 0.016; });
+    anim(function (dt, t) { lava.offset.y -= dt * 0.022; lava.offset.x += dt * 0.006; });
 
     // 火山锥 + 火山口红光
     var volc = new THREE.Mesh(new THREE.ConeGeometry(48, 30, 12), new THREE.MeshStandardMaterial({ map: rock, color: 0x5a3c34, roughness: 0.92 }));

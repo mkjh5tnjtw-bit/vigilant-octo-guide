@@ -8,281 +8,27 @@
 </head>
 
 <body>
+<!-- 页面结构由 ui/shell.js 注入（模板与逻辑分离），这里只保留最小挂载点与脚本装配 -->
+<div id="appRoot"></div>
+<noscript><div style="padding:24px;color:#cfe0f5;font-family:sans-serif">《深渊低语》需要启用 JavaScript 才能运行。</div></noscript>
 
-<!-- ==================== 开始界面 ==================== -->
-<div id="startScreen">
-  <div class="start-wrap">
-    <div class="start-logo">
-      <div class="t">深 渊 低 语</div>
-      <div class="s">ABYSSAL WHISPER · 垂钓 / 水族馆 / 黑杰克</div>
-    </div>
+<!-- 0. 页面外壳（必须最先执行，其余脚本在加载时即会查询这些 DOM） -->
+<script src="ui/shell.js"></script>
 
-    <div class="start-card">
-      <h2>🗂️ 选择存档 <small>三个独立存档位</small></h2>
-      <div id="slotList"></div>
-    </div>
-
-    <div class="start-actions">
-      <button id="startSettings" class="btn-load">⚙️ 设置</button>
-      <button id="startHelp" class="btn-load">❓ 玩法说明</button>
-    </div>
-    <div class="start-tip">选择存档开始游戏 · 进度每 6 秒自动保存<br>顶部「💾存档 / 📂读档」仍可在游戏中手动备份</div>
-  </div>
-</div>
-
-<!-- ==================== 设置面板 ==================== -->
-<div id="settingsOverlay" class="overlay hidden">
-  <div class="dlg">
-    <div class="sea-title">⚙️ 设置</div>
-    <div id="settingsBody"></div>
-    <div class="dlg-actions"><button id="settingsClose" class="btn-green">完成</button></div>
-  </div>
-</div>
-
-<!-- ==================== 玩法说明 ==================== -->
-<div id="helpOverlay" class="overlay hidden">
-  <div class="dlg">
-    <div class="sea-title">❓ 玩法说明</div>
-    <div class="sea-desc" style="text-align:left">
-      <b>🎣 钓鱼</b>：按住抛竿键蓄力，金色区间松手触发完美抛竿；咬钩后按住画面收线，张力快满时松手缓释。<br>
-      <b>🐠 水族馆</b>：把鱼放入展缸，繁荣度决定游客与门票收入，每天结束结算、次日到账。<br>
-      <b>☠️ 黑杰克 BOSS</b>：神秘海域每 5 天浮现一次，用 21 点规则对 BOSS 造成伤害，三心制。<br>
-      <b>📅 日历</b>：查看每日行情与 BOSS 来袭日（红色标注），提前做好准备。<br>
-      <b>📜 每日委托 / 🌊 潮汐</b>：每天刷新的目标与增益，完成委托可获得金币与知名度。
-    </div>
-    <div class="dlg-actions"><button id="helpClose" class="btn-green">明白了</button></div>
-  </div>
-</div>
-
-<div id="app">
-  <div class="topbar">
-    <div class="stat gold" data-tip="coins"><span class="ico">💰</span><b id="ui-coins">0</b></div>
-    <div class="stat fame" data-tip="fame"><span class="ico">🌟</span><b id="ui-fame">0</b></div>
-    <div class="stat prosp" data-tip="prosper"><span class="ico">🐠</span><b id="ui-prosper">0</b></div>
-    <div class="stat visitors" data-tip="visitors"><span class="ico">👥</span><b id="ui-visitors">0</b></div>
-    <div class="stat day" id="dayStat" title="点击查看日历"><span class="ico">📅</span>第<b id="ui-day">1</b>天<b id="ui-left" class="cd">1:00</b><span id="ui-daybar" class="daybar"><i id="ui-dayfill"></i></span></div>
-    <div class="stat wx"><span class="ico" id="ui-wicon">☀️</span><b id="ui-wx">晴天</b></div>
-    <button id="saveManual" class="sav-btn btn-green" title="手动存档">💾 存档</button>
-    <button id="loadManual" class="sav-btn btn-load" title="读取存档">📂 读档</button>
-  </div>
-
-  <div class="tabs">
-    <button data-tab="fish" class="active">🎣 钓鱼</button>
-    <button data-tab="aqua">🐠 水族馆</button>
-    <button data-tab="up">⬆ 升级</button>
-    <button data-tab="codex">📖 图鉴</button>
-    <button data-tab="ach">🏆 成就</button>
-    <button data-tab="cal">📅 日历</button>
-    <button id="homeTab" class="home-tab" title="返回主界面（存档选择）">🏠 主界面</button>
-  </div>
-
-  <!-- ============ 钓鱼 ============ -->
-  <div class="view active" id="view-fish">
-    <div id="dailyStrip">
-      <div class="commission" id="commissionBox"></div>
-      <div class="tide-line" id="tideLine"></div>
-    </div>
-    <div id="sceneWrap">
-      <canvas id="scene"></canvas>
-      <div class="loading3d" id="sceneLoading">正在构建水域…</div>
-      <div class="map-badge" id="mapBadge">晨曦小溪</div>
-      <div class="rod-badge" id="rodBadge">🎣 Lv.1</div>
-      <div class="day-badge" id="dayBadge">第1天 · 2:00</div>
-      <div class="combo-badge" id="comboBadge">连击 0</div>
-      <div class="center-hold-hint" id="centerHoldHint"><span class="chh-icon">👆</span><span class="chh-main">点击该区域</span><span class="chh-sub">长按收线 · 松开缓释</span></div>
-      <div class="cam-hint">点按水面抛竿 · 拖动转视角 · 双指缩放 · 按住收线</div>
-    </div>
-    <div class="panel">
-      <div class="power-wrap" id="powerWrap">
-        <div class="power-label"><span>🎯 抛竿力度</span><b id="powerText">0%</b></div>
-        <div class="power-bar"><div class="power-perfect"></div><div class="power-fill" id="powerFill"></div></div>
-      </div>
-      <div class="cast-row">
-        <button id="castBtn" class="btn-green">🎣 按住蓄力 · 松手抛竿</button>
-      </div>
-      <div class="charge-wrap" id="chargeWrap">
-        <div class="charge-label">收线进度 · 按住画面 / 空格</div>
-        <div class="cb"><i id="chargeFill"></i></div>
-      </div>
-      <div class="tension-wrap" id="tensionWrap">
-        <div class="tension-head"><span>⚡ 鱼线张力 <b id="tensionState">安全</b></span><span id="tensionText">0%</span></div>
-        <div class="cb"><i id="tensionFill"></i></div>
-      </div>
-      <div class="hint" id="fishHint">按住抛竿键蓄力（或点按水面快速抛竿），金色区间松手；咬钩后按住画面收线，张力快满时松手缓释。</div>
-    </div>
-  </div>
-
-  <!-- ============ 水族馆 ============ -->
-  <div class="view" id="view-aqua">
-    <div class="panel">
-      <div class="panel-title"><span>🐠 水族馆</span><span class="sub">7 个展缸 · 门票每日结束到账</span></div>
-      <div class="aqua-sum">
-        <div>繁荣度<b id="aquaProsper">0</b></div>
-        <div>门票倍率<b id="aquaMult" style="color:#ffd257">×1.0</b></div>
-        <div>明日门票<b id="aquaProspect" style="color:#9ad8ff">0</b><div id="aquaVisitors" style="font-size:9px;color:#8fa2ba"></div></div>
-      </div>
-      <div class="aqua-grid" id="aquaGrid"></div>
-      <div class="hint" style="margin-top:6px">
-        点展缸进入 3D 参观：拖动旋转、滚轮/双指缩放、点缸里的鱼可聚焦查看。
-        前 5 缸只能放对应海域的鱼，第 6 缸「变异池」收容任意海域的变异种，第 7 缸陈列你击破的 BOSS。
-        每个展缸都能花金币扩容（普通缸 4 格、BOSS 缸 3 格 → 最高 12 格），门票每日结束结算、次日到账。
-      </div>
-    </div>
-  </div>
-
-  <!-- ============ 升级 ============ -->
-  <div class="view" id="view-up">
-    <div class="panel">
-      <div class="panel-title"><span>🎣 鱼竿强化</span><span class="sub">共 11 款 · 可升级 10 次</span></div>
-      <div class="rod-card" id="rodCard"></div>
-      <div class="rod-strip" id="rodStrip"></div>
-    </div>
-    <div class="panel">
-      <div class="panel-title"><span>🏛️ 水族馆装修</span><span class="sub">每件可升 15 级 · 提升繁荣度与门票</span></div>
-      <div id="decorList"></div>
-      <div class="hint" id="decorStat" style="margin-top:5px"></div>
-    </div>
-    <div class="panel">
-      <div class="panel-title"><span>🗺️ 海域解锁</span><span class="sub">需要知名度 · 越深鱼价越高</span></div>
-      <div id="mapList"></div>
-    </div>
-    <div class="panel">
-      <div class="panel-title"><span>🌀 神秘海域</span><span class="sub">每 5 天浮现一次</span></div>
-      <div id="seaBox"></div>
-    </div>
-  </div>
-
-  <!-- ============ 图鉴 ============ -->
-  <div class="view" id="view-codex">
-    <div class="panel">
-      <div class="panel-title"><span>📖 鱼类图鉴</span><span class="sub">未发现的鱼只显示黑色轮廓</span></div>
-      <div class="codex-stat">
-        <div>已发现<b id="codexGot">0</b></div>
-        <div>总鱼种<b id="codexAll">0</b></div>
-        <div>完成度<b id="codexPct">0%</b></div>
-      </div>
-      <div id="codexBox"></div>
-    </div>
-  </div>
-
-  <!-- ============ 成就 ============ -->
-  <div class="view" id="view-ach">
-    <div class="panel">
-      <div class="panel-title"><span>🏆 成就</span><span class="sub">达成后领取金币与知名度</span></div>
-      <div class="codex-stat">
-        <div>已达成<b id="achDone">0</b></div>
-        <div>总档位<b id="achAll">0</b></div>
-        <div>已领金币<b id="achGold">0</b></div>
-      </div>
-      <div id="achBox"></div>
-    </div>
-  </div>
-
-  <!-- ============ 日历 ============ -->
-  <div class="view" id="view-cal">
-    <div class="panel">
-      <div class="panel-title"><span>📅 航海日历</span><span class="sub">每 5 天一次神秘海域 · BOSS 来袭日以红色标注</span></div>
-      <div class="cal-head">
-        <b id="calTitle">第 1 月</b>
-        <div class="nav"><button id="calPrev" class="btn-sm">◀</button><button id="calToday" class="btn-sm">今天</button><button id="calNext" class="btn-sm">▶</button></div>
-      </div>
-      <div class="cal-grid" id="calGrid"></div>
-      <div class="cal-legend">
-        <span><i style="border-color:#ffd257;background:#2a2210"></i>今天</span>
-        <span><i style="border-color:#a03a3a;background:#2a1214"></i>BOSS 日（每 5 天）</span>
-        <span>点日期查看详情</span>
-      </div>
-      <div class="cal-detail" id="calDetail">点击任意日期查看当天的 BOSS 情报。</div>
-    </div>
-    <div class="panel">
-      <div class="panel-title"><span>☠️ 下一次 BOSS 来袭</span><span class="sub" id="calBossSub"></span></div>
-      <div id="calBossInfo" class="hint"></div>
-    </div>
-  </div>
-</div>
-
-<!-- ============ 上鱼弹窗 ============ -->
-<div id="catchOverlay" class="overlay hidden">
-  <div class="dlg">
-    <canvas id="catchCanvas"></canvas>
-    <div class="dlg-name" id="catchName"></div>
-    <div class="dlg-sub" id="catchSub"></div>
-    <div id="catchRows"></div>
-    <div class="dlg-actions">
-      <button class="btn-gold" id="catchTake">收下</button>
-      <button class="btn-purple" id="catchKeep">放入水族馆</button>
-    </div>
-  </div>
-</div>
-
-<!-- ============ 神秘海域邀请 ============ -->
-<div id="seaModal" class="overlay hidden">
-  <div class="dlg">
-    <div class="sea-title">🌀 神秘海域</div>
-    <div class="sea-desc">
-      第 <b id="seaDay">5</b> 天 · 海面浮起一团缓缓旋转的雾。<br>
-      「发现了一片神秘海域，里面有一些奇怪的声音…」
-    </div>
-    <div class="sea-boss" id="seaBossInfo"></div>
-    <div class="dlg-actions">
-      <button class="btn-purple" id="seaGo">前往探查</button>
-      <button id="seaNo">暂时不去（5 天后才会再出现）</button>
-    </div>
-  </div>
-</div>
-
-<!-- ============ 展缸详情 ============ -->
-<div id="tankOverlay" class="overlay hidden">
-  <div class="dlg tank-dlg">
-    <div class="tank-head"><b id="tankTitle">展缸</b><button id="tankClose" class="btn-sm">关闭</button></div>
-    <canvas id="tankCanvas"></canvas>
-    <div class="tank-focus hidden" id="tankFocus"></div>
-    <div class="hint" id="tankInfo"></div>
-    <div class="slot-grid" id="tankSlots"></div>
-  </div>
-</div>
-
-<!-- ============ 黑杰克 ============ -->
-<div id="bjOverlay" class="overlay hidden">
-  <div class="clown-bg" id="clownBg"></div>
-  <div class="bj-wrap">
-    <div class="bj-boss-banner"><canvas id="bossCanvas"></canvas></div>
-    <div class="bj-boss-info">
-      <div class="bj-boss-name" id="bjBossName">BOSS</div>
-      <div class="hpbar"><i id="bjHpFill"></i><span id="bjHpText">0 / 0</span></div>
-      <div class="hearts" id="bjHearts">❤❤❤</div>
-    </div>
-    <div class="bj-table">
-      <div class="bj-side"><span>庄家</span><span class="pt" id="bjDealerPt">?</span></div>
-      <div class="cards" id="bjDealerCards"></div>
-      <div style="height:5px"></div>
-      <div id="bjHands"></div>
-      <div class="bj-log" id="bjLog">按下「要牌」开始…</div>
-    </div>
-    <div class="bj-actions" id="bjActions"></div>
-    <div class="bj-skills" id="bjSkills"></div>
-    <div class="bj-foot">
-      <span class="bj-dmg" id="bjDmgTip">伤害 = 鱼竿基础伤害 + 鱼竿基础伤害 × (21 − 赢的点数) × 0.1</span>
-      <button id="bjLeave" class="btn-sm btn-red">撤退</button>
-    </div>
-  </div>
-</div>
-
-<div id="tipBox" class="tipbox hidden"></div>
-<div id="edgeFlash"></div>
-<div id="bigBanner"></div>
-<div id="toasts"></div>
-<button id="resetBtn">重置</button>
-
+<!-- 1. WebGL 引擎增强层 -->
 <script src="engine/webgl-check.js"></script>
 <script src="engine/context-guard.js"></script>
 <script src="engine/perf.js"></script>
 <script src="engine/debug-hud.js"></script>
 <script src="vendor/three.min.js"></script>
+
+<!-- 2. 核心数据与工具 -->
 <script src="core/constants.js"></script>
 <script src="core/state.js"></script>
 <script src="core/utils.js"></script>
 <script src="core/derived.js"></script>
+
+<!-- 3. 3D 场景与玩法 -->
 <script src="game/fishgen.js"></script>
 <script src="scene/scene.js"></script>
 <script src="scene/render.js"></script>
@@ -294,13 +40,17 @@
 <script src="scene/interact-boss.js"></script>
 <script src="game/calendar.js"></script>
 <script src="game/daily.js"></script>
+<script src="game/baits.js"></script>
+<script src="game/orders.js"></script>
+
+<!-- 4. 界面 / 存档 / 引导 -->
 <script src="ui/bubbles.js"></script>
 <script src="ui/settings.js"></script>
 <script src="core/autosave.js"></script>
 <script src="core/storage.js"></script>
 <script src="main.js"></script>
-<!-- 科幻美术增强层：在游戏逻辑之后加载，非侵入式包装 buildScene/buildFishModel/renderScene -->
-<!-- 写实渲染层：物理海面/天空/鱼体/鱼缸，替代科幻霓虹风格 -->
+
+<!-- 5. 写实渲染增强层（v2.3 可开关） -->
 <script src="realistic/real-core.js"></script>
 <script src="realistic/water-realistic.js"></script>
 <script src="realistic/sky-realistic.js"></script>

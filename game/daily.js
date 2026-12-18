@@ -51,6 +51,9 @@ function advanceDay(){
   renderAqua();
   renderAch();
   ensureDaily();
+  if(typeof ensureOrders === 'function'){ ensureOrders(); renderOrders(); }
+  if(typeof renderBaitBar === 'function'){ renderBaitBar(); }
+  if(typeof renderBaitShop === 'function' && currentTab === 'up') renderBaitShop();
   renderCommission();
   renderCalendar();
   if(S.day % SEA_EVERY === 0) showSeaPrompt();

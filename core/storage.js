@@ -151,6 +151,9 @@ function refreshAll(){
     buildScene(); buildRod();
   }catch(e){}
   try{ fpIdle('intro'); }catch(e){}
-  ensureDaily(); renderCommission(); renderCalendar();
+  ensureDaily();
+  if(typeof ensureBait === 'function'){ ensureBait(); renderBaitBar(); }
+  if(typeof ensureOrders === 'function'){ ensureOrders(); }
+  renderCommission(); renderCalendar();
   updateTop(); renderUp(); renderAqua(); renderCodex(); renderAch();
 }

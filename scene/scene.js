@@ -1523,15 +1523,29 @@ const fp = {
   state:'idle', t:0, charging:false, power:0, perfect:false,
   holding:false, charge:0, tension:0, fish:null,
   biteTimer:0, surgeT:0, overt:0, reel:2, tRate:0.2, started:0,
+  /* v3.0：饵料 + 黄金提竿 */
+  bait:null,
+  hookOpen:false, hookT:0, hookDur:0.95, hookPos:0, hookPerfect:false,
+  hookZoneL:0.58, hookZoneR:0.80,
 };
 let catchOpen = false, animT = 0, currentTab = 'fish';
 
 const castBtn = $('#castBtn');
 
+function closeHookUI(){
+  fp.hookOpen = false;
+  const hw = $('#hookWrap'); if(hw) hw.classList.remove('on');
+  const hMain = $('#holdMain'), hSub = $('#holdSub');
+  if(hMain) hMain.textContent = '点击该区域';
+  if(hSub) hSub.textContent = '长按收线 · 松开缓释';
+}
+
 function fpIdle(hintKey, hintName){
   clearTensionGlow();
   fp.state = 'idle'; fp.t = 0; fp.charging = false; fp.holding = false;
   fp.charge = 0; fp.tension = 0; fp.fish = null; fp.overt = 0;
+  fp.hookPerfect = false; fp.hookT = 0; fp.hookPos = 0;
+  closeHookUI();
   $('#powerWrap').classList.remove('charging');
   $('#powerFill').style.width = '0%';
   $('#powerText').textContent = '0%';
@@ -1575,6 +1589,10 @@ function releaseCast(){
 
 function startCast(power, perfect){
   if(fp.state !== 'idle' || busyUI()) return;
+  /* v3.0：消耗 1 份已装备饵料（无库存自动回落空钩） */
+  const bait = (typeof consumeBait === 'function') ? consumeBait() : { id:'none', name:'空钩', icon:'🪝', bite:1, luck:0, hidden:1, giant:1, value:1, struggle:1 };
+  fp.bait = bait;
+  fp.hookPerfect = false;
   fp.state = 'casting'; fp.t = 0;
   fp.power = power; fp.perfect = !!perfect;
   fp.charge = 0; fp.tension = 0;
@@ -1586,26 +1604,32 @@ function startCast(power, perfect){
     F.flying = true; F.flyT = 0;
     F.flyFrom.copy(F.bobPos);
   }
-  fp.biteTimer = clamp((1.3 + Math.random()*2.0) * (0.82 + power*0.35) * (perfect?0.75:1) * tideOfDay(S.day).bite, 0.5, 4.2);
+  fp.biteTimer = clamp((1.3 + Math.random()*2.0) * (0.82 + power*0.35) * (perfect?0.75:1) * tideOfDay(S.day).bite * (bait.bite || 1), 0.5, 4.2);
 
   if(perfect) $('#fishHint').innerHTML = '🎯 <b style="color:#ffd257">完美抛竿！</b>鱼道正中，品质与隐藏鱼概率大幅提升';
   else if(power > 0.66) $('#fishHint').innerHTML = '🌊 远投深水区，大鱼概率提升';
   else if(power < 0.26) $('#fishHint').innerHTML = '🍃 近岸轻抛，咬钩快但鱼偏小';
   else $('#fishHint').innerHTML = '🎣 标准抛投，落点适中';
+  if(bait.id !== 'none') $('#fishHint').innerHTML += ` · 已挂 <b style="color:#9ad8ff">${bait.icon} ${bait.name}</b>`;
 }
 
 function startBite(){
+  const bait = fp.bait || baitById('none');
   const tide = tideOfDay(S.day);
-  const hiddenChance = 0.055 * wx().hidden * tide.hidden * (1 + fp.power*0.5) * (fp.perfect ? 1.6 : 1);
+  const hiddenChance = 0.055 * wx().hidden * tide.hidden * (1 + fp.power*0.5) * (fp.perfect ? 1.6 : 1) * (bait.hidden || 1);
   const hidden = Math.random() < hiddenChance;
-  const giant = Math.random() < 0.05 * (1 + S.map*0.12) * tide.giant;
+  const giant = Math.random() < Math.min(0.65, 0.05 * (1 + S.map*0.12) * tide.giant * (bait.giant || 1));
   const fish = makeFish({
     hidden, giant,
-    luck: fp.perfect ? 0.15 : 0,
+    luck: (fp.perfect ? 0.15 : 0) + (bait.luck || 0),
     perfect: fp.perfect,
     valueMult: (fp.perfect ? 1.18 : 1) * (1 + fp.power*0.22) * tide.value,
     struggleMult: giant ? 1.4 : 1,
   });
+  /* 饵料对成鱼的直接修正 */
+  if(bait.value && bait.value !== 1) fish.value = Math.max(1, Math.round(fish.value * bait.value));
+  if(bait.struggle && bait.struggle !== 1) fish.struggle = +(fish.struggle * bait.struggle).toFixed(1);
+  if(bait.id !== 'none') fish.baitName = bait.name;
   fp.fish = fish;
 
   const atk = rodAtk();
@@ -1621,6 +1645,13 @@ function startBite(){
   fp.state = 'biting'; fp.t = 0;
   $('#centerHoldHint').classList.add('on');
   castBtn.textContent = '收线中…';
+  /* v3.0：黄金提竿窗口（0.95s 内轻点/空格；不点会自动普通提竿，不惩罚） */
+  fp.hookOpen = true; fp.hookT = 0; fp.hookPos = 0; fp.hookDur = 0.95; fp.hookPerfect = false;
+  const hw = $('#hookWrap'); if(hw) hw.classList.add('on');
+  const hm = $('#hookMarker'); if(hm) hm.style.left = '0%';
+  const hMain = $('#holdMain'), hSub = $('#holdSub');
+  if(hMain) hMain.textContent = '⚡ 轻点提竿！';
+  if(hSub) hSub.textContent = '看准金色区间 · 完美提竿收线更快、售价 +10%';
 
   const q = QUALITIES[fish.qi];
   const hintEl = $('#fishHint');
@@ -1651,9 +1682,49 @@ function startBite(){
     hintEl.appendChild(document.createTextNode(String(atk)));
     hintEl.appendChild(document.createTextNode('）'));
   }
+  hintEl.appendChild(document.createTextNode(' · '));
+  const hTag = document.createElement('b');
+  hTag.style.color = '#ffd257';
+  hTag.textContent = '在金色区轻点提竿！';
+  hintEl.appendChild(hTag);
 
   if(F.ready){ addRipple(F.bobPos.x, F.bobPos.z, 0.7); }
   hookFx(fish);
+}
+
+/* v3.0 黄金提竿：玩家在窗口内轻点（画面 / 空格）→ 判定是否落在金色区间 */
+function hookInput(){
+  if(fp.state !== 'biting' || !fp.hookOpen) return false;
+  const inZone = fp.hookPos >= fp.hookZoneL && fp.hookPos <= fp.hookZoneR;
+  resolveHook(inZone ? 1 : 0.5);
+  return true;
+}
+function resolveHook(q){
+  if(!fp.hookOpen) return;
+  fp.hookOpen = false;
+  const hw = $('#hookWrap'); if(hw) hw.classList.remove('on');
+  const hMain = $('#holdMain'), hSub = $('#holdSub');
+  if(hMain) hMain.textContent = '按住收线';
+  if(hSub) hSub.textContent = '张力快满时松开缓释';
+  if(q >= 1){
+    fp.hookPerfect = true;
+    if(fp.fish) fp.fish.hookPerfect = true;
+    fp.charge = Math.min(1, fp.charge + 0.10);
+    fp.tension = Math.max(0, fp.tension - 0.05);
+    S.perfectHooks = (S.perfectHooks|0) + 1;
+    banner('🎯 黄金提竿！', 'gold');
+    toast('🎯 黄金提竿！收线 ×1.15 · 张力 −8% · 售价 +10%', '#ffd257');
+    buzz([16, 28, 18]);
+    addSplash(14, 1.1);
+    edgeFlash('rgba(255,210,87,.55)', 360);
+    $('#fishHint').innerHTML = '🎯 <b style="color:#ffd257">黄金提竿成功！</b> 按住画面收线，张力快满时松手缓释。';
+    save();
+  }else if(q > 0){
+    toast('提竿稍偏，普通上鱼（看准金色区可触发黄金提竿）', '#8fb4e0');
+    $('#fishHint').innerHTML = '🐟 已提竿。按住画面收线，张力快满时松手缓释；下次看准金色区轻点可触发黄金提竿。';
+  }else{
+    $('#fishHint').innerHTML = '🐟 自动提竿（错过提竿窗口，无加成）· 按住画面收线，张力快满时松手缓释。';
+  }
 }
 
 /* 大鱼反馈：随鱼竿等级差距剧烈变化 */
@@ -1735,7 +1806,8 @@ function updateTensionUI(){
 
 function lineBreak(){
   const f = fp.fish;
-  fp.fish = null; fp.state = 'done'; fp.holding = false;
+  fp.fish = null; fp.state = 'done'; fp.holding = false; fp.hookPerfect = false;
+  closeHookUI();
   clearTensionGlow();
   $('#chargeWrap').classList.remove('on');
   $('#tensionWrap').classList.remove('on','surge');
@@ -1749,7 +1821,8 @@ function lineBreak(){
 
 function escapeFish(){
   const f = fp.fish;
-  fp.fish = null; fp.state = 'done'; fp.holding = false;
+  fp.fish = null; fp.state = 'done'; fp.holding = false; fp.hookPerfect = false;
+  closeHookUI();
   clearTensionGlow();
   $('#chargeWrap').classList.remove('on');
   $('#tensionWrap').classList.remove('on','surge');
@@ -1762,6 +1835,7 @@ function escapeFish(){
 function landFish(){
   const fish = fp.fish;
   fp.fish = null; fp.state = 'done'; fp.holding = false;
+  closeHookUI();
   clearTensionGlow();
   $('#chargeWrap').classList.remove('on');
   $('#tensionWrap').classList.remove('on','surge');
@@ -1819,10 +1893,18 @@ function updateFP(dt){
   }
   if(fp.state === 'biting'){
     fp.t += dt;
+    /* 提竿窗口：只推进提竿游标，不结算收线与张力 */
+    if(fp.hookOpen){
+      fp.hookT += dt;
+      fp.hookPos = clamp(fp.hookT / fp.hookDur, 0, 1);
+      const hm = $('#hookMarker'); if(hm) hm.style.left = (fp.hookPos * 100) + '%';
+      if(fp.hookT >= fp.hookDur) resolveHook(0);
+      return;
+    }
     const risky = fp.tension >= 0.6;
     if(fp.holding){
-      fp.charge = clamp(fp.charge + dt/fp.reel*(risky?1.6:1), 0, 1);
-      fp.tension = clamp(fp.tension + dt*fp.tRate*(risky?0.96:1), 0, 1);
+      fp.charge = clamp(fp.charge + dt/fp.reel*(risky?1.6:1)*(fp.hookPerfect?1.15:1), 0, 1);
+      fp.tension = clamp(fp.tension + dt*fp.tRate*(risky?0.96:1)*(fp.hookPerfect?0.92:1), 0, 1);
       fp.started = 1;
     }else{
       fp.charge = clamp(fp.charge - dt*0.12, 0, 1);
@@ -1856,7 +1938,9 @@ function comboBonus(){
   return 1 + Math.min(0.6, Math.floor(Math.max(0, S.combo-1)/3) * 0.12);
 }
 function fishGain(fish){
-  return Math.max(1, Math.round(fish.value * comboBonus()));
+  /* 连击加成 × 黄金提竿加成（售价 +10%） */
+  const hookMul = fish && fish.hookPerfect ? 1.10 : 1;
+  return Math.max(1, Math.round(fish.value * comboBonus() * hookMul));
 }
 
 /* 找到可以收容该鱼的展缸：前 5 缸对应海域，第 6 缸收变异种 */
@@ -1883,6 +1967,8 @@ function showCatch(fish){
     <div class="dlg-row"><span>重量</span><b>${fish.weight.toFixed(2)} kg</b></div>
     <div class="dlg-row"><span>挣扎强度</span><b>${fish.struggle}</b></div>
     <div class="dlg-row"><span>连击加成</span><b style="color:#ffb036">×${comboBonus().toFixed(2)}（${S.combo} 连）</b></div>
+    ${fish.hookPerfect ? `<div class="dlg-row"><span>🎯 黄金提竿</span><b style="color:#ffd257">售价 ×1.10</b></div>` : ''}
+    ${fish.baitName ? `<div class="dlg-row"><span>🧪 饵料</span><b style="color:#9ad8ff">${fish.baitName}</b></div>` : ''}
     <div class="dlg-row"><span>售价</span><b style="color:#ffd257">${fmt(gain)} 💰</b></div>
   `;
 

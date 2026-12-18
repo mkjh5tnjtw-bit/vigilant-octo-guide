@@ -25,6 +25,8 @@ function bootGame(){
   renderAqua();
   renderCodex();
   renderAch();
+  if(typeof ensureBait === 'function'){ ensureBait(); renderBaitBar(); }
+  if(typeof ensureOrders === 'function'){ ensureOrders(); renderOrders(); }
   renderCommission(); renderCalendar();
   spawnClowns();
   const ld = $('#sceneLoading');

@@ -413,3 +413,65 @@ button:active{transform:scale(.96);transition:transform .06s}
 .commission.done{border-color:#2a7a4a;background:linear-gradient(135deg,#12281a,#101c14)}
 .commission.done .cbar i{background:linear-gradient(90deg,#2a7a4a,#8ee36b)}
 .tide-tag{display:inline-block;font-size:9px;padding:2px 6px;border:1px solid #2a6a8a;background:#10202a;color:#9ad8ff;margin-left:4px}
+
+/* ===================== v3.0 新玩法组件 ===================== */
+/* 饵料条（钓鱼面板） */
+.bait-bar{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}
+.bait-chip{position:relative;display:flex;align-items:center;gap:4px;padding:5px 8px;font-family:inherit;font-size:10px;color:#9fb0c8;background:#131824;border:2px solid #2a3448;cursor:pointer;transition:border-color .15s,background .15s,transform .08s}
+.bait-chip:active{transform:translateY(1px)}
+.bait-chip .bi{font-size:13px;line-height:1}
+.bait-chip .bn{font-weight:bold}
+.bait-chip .bc{font-size:9px;padding:1px 4px;background:#0a0d14;border:1px solid #2e3a52;color:#9ad8ff;min-width:18px;text-align:center}
+.bait-chip:hover{border-color:#3b7dd8}
+.bait-chip.on{border-color:#ffd257;background:linear-gradient(180deg,#2a2210,#1a150c);color:#ffd257;box-shadow:0 0 10px rgba(255,210,87,.25)}
+.bait-chip.on .bc{color:#ffd257;border-color:#6a5220}
+.bait-chip.out{opacity:.5;border-style:dashed}
+
+/* 黄金提竿判定条 */
+.hook-wrap{display:none;margin:0 0 8px;padding:7px 9px;background:linear-gradient(135deg,#1c1608,#12151f);border:2px solid #6a5220}
+.hook-wrap.on{display:block;animation:hookPulse .4s ease-out}
+@keyframes hookPulse{0%{box-shadow:0 0 0 0 rgba(255,210,87,.65)}100%{box-shadow:0 0 0 14px rgba(255,210,87,0)}}
+.hook-label{display:flex;justify-content:space-between;font-size:10px;color:#ffd257;margin-bottom:5px}
+.hook-label b{color:#ffb036}
+.hook-bar{position:relative;height:14px;background:#0a0d14;border:2px solid #3a2a14;overflow:hidden}
+.hook-zone{position:absolute;left:58%;width:22%;top:0;bottom:0;background:linear-gradient(90deg,rgba(255,210,87,.32),rgba(255,236,150,.92),rgba(255,210,87,.32));box-shadow:0 0 10px rgba(255,210,87,.75);border-left:1px solid #ffe9a0;border-right:1px solid #ffe9a0}
+.hook-marker{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 8px #9ad8ff,0 0 2px #fff;border-radius:1px}
+
+/* 采购订单 */
+.order-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:10px;color:#8fa2ba;margin-bottom:6px}
+.order-head b{color:#c9b6ff}
+.order-list{display:flex;flex-direction:column;gap:7px}
+.order-card{display:flex;align-items:center;gap:8px;padding:8px;background:linear-gradient(135deg,#141a2c,#10141f);border:2px solid #2e3a52;border-left:4px solid #6a4ac9;transition:border-color .2s}
+.order-card.ready{border-color:#8a6a20;border-left-color:#ffd257;background:linear-gradient(135deg,#241c0e,#12131c)}
+.order-card.done{opacity:.64;border-left-color:#2a8a55}
+.order-card .oi{width:34px;height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:center;font-size:19px;background:#0a0d14;border:2px solid #2e3a52}
+.order-card .ob{flex:1;min-width:0}
+.order-card .ob > b{display:block;font-size:11.5px;color:#e6eefc}
+.order-card .ob > small{display:block;font-size:9.5px;color:#8fa2ba;font-weight:normal;margin:2px 0 4px;line-height:1.45}
+.order-card .obar{height:6px;background:#0a0d14;border:1px solid #2e3a52;border-radius:3px;overflow:hidden}
+.order-card .obar i{display:block;height:100%;background:linear-gradient(90deg,#4a3ac9,#c06bf0);transition:width .25s}
+.order-card.ready .obar i{background:linear-gradient(90deg,#c98a1a,#ffd257)}
+.order-card.done .obar i{background:linear-gradient(90deg,#2a7a4a,#8ee36b)}
+.order-card .ometa{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:9.5px;color:#9fb0c8;font-weight:normal;margin-top:4px;white-space:nowrap}
+.order-card .ometa b{display:inline;font-size:10px}
+.order-card .oact{flex:0 0 auto;min-width:56px;text-align:center}
+.order-card .odone{font-size:18px;color:#8ee36b}
+
+/* 渔具铺（升级页） */
+.bait-row{display:flex;align-items:center;gap:8px;padding:7px 8px;margin-bottom:6px;background:#121826;border:2px solid #2a3448;cursor:pointer;transition:border-color .15s}
+.bait-row:hover{border-color:#3b7dd8}
+.bait-row.on{border-color:#ffd257;background:linear-gradient(135deg,#221b0d,#12151f)}
+.bait-row .bi2{width:34px;height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:center;font-size:19px;background:#0a0d14;border:2px solid #2e3a52}
+.bait-row .bb{flex:1;min-width:0}
+.bait-row .bb b{font-size:11.5px;color:#e6eefc;margin-right:6px}
+.bait-row .bcnt{font-size:9px;color:#9ad8ff;font-weight:normal}
+.bait-row .bb small{display:block;font-size:9.5px;color:#8fa2ba;font-weight:normal;line-height:1.5;margin-top:2px}
+.bait-row .bact{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
+.bait-row .bact .btn-sm{font-size:9.5px;padding:4px 6px;white-space:nowrap}
+@media (max-width:520px){
+  .bait-row{flex-wrap:wrap}
+  .bait-row .bact{flex-direction:row;width:100%;justify-content:flex-end}
+  .order-card{align-items:flex-start}
+  .order-card .oact{min-width:48px}
+  .order-card .ometa{font-size:9px;gap:1px 6px}
+}

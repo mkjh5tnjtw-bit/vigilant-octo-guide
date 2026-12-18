@@ -63,6 +63,10 @@ function defaultState(){
     lastTicket: 0,
     seenMaps: [0,0,0,0,0],   // 首次进入某片海域时的「藏着东西」提示记录
     daily: { commission: null, tideDay: 0 },  // 每日委托 / 潮汐
+    bait: { eq: 'none', bag: {} },            // 饵料：当前装备 + 各饵库存
+    perfectHooks: 0,                           // 黄金提竿成功次数
+    orders: { day: 0, list: [], allDoneDay: 0 }, // 采购订单：生成日 / 当日订单 / 全清奖励日
+    ordersDone: 0,                             // 累计交付订单数
     slotTs: 0,
   };
 }
@@ -129,6 +133,35 @@ function loadSave(keys){
           progress:Math.max(0,c.progress|0), done:!!c.done, gold:Math.max(0,Math.round(Number(c.gold)||0)),
           fame:Math.max(0,c.fame|0), day:Math.max(1,c.day|0) };
       b.daily.tideDay = Math.max(0, d.daily.tideDay|0);
+    }
+    /* 饵料 */
+    if(d.bait && typeof d.bait === 'object'){
+      if(typeof d.bait.eq === 'string' && typeof BAITS !== 'undefined' && BAITS.some(x=> x.id === d.bait.eq)) b.bait.eq = d.bait.eq;
+      if(d.bait.bag && typeof d.bait.bag === 'object' && typeof BAITS !== 'undefined'){
+        BAITS.forEach(x=>{ if(x.id !== 'none') b.bait.bag[x.id] = Math.max(0, Math.min(999999, d.bait.bag[x.id]|0)); });
+      }
+    }
+    b.perfectHooks = Math.max(0, d.perfectHooks|0);
+    b.ordersDone = Math.max(0, d.ordersDone|0);
+    /* 采购订单 */
+    if(d.orders && typeof d.orders === 'object'){
+      b.orders.day = Math.max(0, d.orders.day|0);
+      b.orders.allDoneDay = Math.max(0, d.orders.allDoneDay|0);
+      if(Array.isArray(d.orders.list)){
+        b.orders.list = d.orders.list.filter(o=> o && typeof o === 'object' && typeof o.kind === 'string' && typeof o.title === 'string' && o.need && typeof o.need === 'object')
+          .slice(0,3).map(o=> ({
+            kind:o.kind,
+            mapIdx: o.mapIdx == null ? null : clamp(o.mapIdx|0, 0, MAPS.length-1),
+            need: { name: typeof o.need.name === 'string' ? o.need.name : undefined,
+                    qiMin: o.need.qiMin != null ? clamp(o.need.qiMin|0, 0, 4) : undefined,
+                    weight: o.need.weight != null ? Math.max(0, Number(o.need.weight) || 0) : undefined,
+                    giant: !!o.need.giant, hidden: !!o.need.hidden },
+            count: Math.max(1, Math.min(5, o.count|0)),
+            reward: Math.max(0, Math.round(Number(o.reward) || 0)),
+            fame: Math.max(0, o.fame|0),
+            title: String(o.title), sub: String(o.sub || ''), done: !!o.done,
+          }));
+      }
     }
     b.slotTs = Math.max(0, Number(d.slotTs)||0);
     S = b;
