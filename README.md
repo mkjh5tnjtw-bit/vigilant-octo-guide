@@ -22,7 +22,7 @@ python -m http.server 8080
 - **收线**：咬钩后按住画面/空格收线，张力快满时松手缓释
 - **转视角**：拖拽 3D 场景；滚轮 / 双指缩放；双击复位
 - **调试**：按 `F3` 打开性能面板（FPS / DPR / WebGL 版本）
-- **美术开关**：当前为写实渲染（v2.1）；控制台执行 `REAL.setEnabled(false)` 可关闭增强层
+- **美术开关**：当前为写实渲染（v2.3：时变低幅海面 + fBm 云层 + 5 张地图独立精模场景）；控制台执行 `REAL.setEnabled(false)` 可关闭增强层
 
 ## 目录结构
 
@@ -37,13 +37,14 @@ python -m http.server 8080
 │   ├── context-guard.js     #   图形上下文丢失/恢复处理
 │   ├── perf.js              #   动态 DPR + 帧率自适应
 │   └── debug-hud.js         #   F3 调试面板
-├── realistic/              # 写实渲染层（v2.1 当前启用，可开关）
+├── realistic/              # 写实渲染层（v2.3 当前启用，可开关）
 │   ├── real-core.js         #   编排器 REAL：钩子注册 + 噪声贴图工具
-│   ├── water-realistic.js   #   海面：Gerstner 波 + 菲涅尔 + 天空/太阳反射 + SSS
-│   ├── sky-realistic.js     #   天空：大气散射 + 太阳光盘 + 薄云
+│   ├── water-realistic.js   #   海面：低幅时变 Gerstner 波 + 噪声涟漪 + 菲涅尔/天空反射 + ACES
+│   ├── sky-realistic.js     #   天空：大气散射 + 柔和太阳 + fBm 域扭曲云层
 │   ├── fish-realistic.js    #   鱼体：写实鳞片贴图 + Physical 湿润材质
 │   ├── tank-realistic.js    #   鱼缸：物理玻璃 + 颗粒底砂 + 动态焦散
 │   ├── lighting-realistic.js#   光照：写实天光/日照/薄雾
+│   ├── map-scenes.js        #   5 张地图独立写实场景：分形贴图 + 精模布景（岩/枯树/珊瑚/玄武岩）
 │   └── real-orchestrator.js #   总开关与运行时 API
 ├── art/                    # 科幻美术增强层（v2.0，已被写实层替代，保留作历史）
 ├── core/                   # 核心：常量、状态、工具、派生数值、存档

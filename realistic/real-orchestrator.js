@@ -17,7 +17,7 @@
 
   REAL.modules = [
     'water-realistic', 'sky-realistic', 'fish-realistic',
-    'tank-realistic', 'lighting-realistic'
+    'tank-realistic', 'lighting-realistic', 'map-scenes'
   ];
 
   console.info('[REAL] 写实渲染层就绪 · 模块: ' + REAL.modules.join(', '));
