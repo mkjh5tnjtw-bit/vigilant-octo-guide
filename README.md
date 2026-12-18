@@ -22,7 +22,7 @@ python -m http.server 8080
 - **收线**：咬钩后按住画面/空格收线，张力快满时松手缓释
 - **转视角**：拖拽 3D 场景；滚轮 / 双指缩放；双击复位
 - **调试**：按 `F3` 打开性能面板（FPS / DPR / WebGL 版本）
-- **美术开关**：控制台执行 `ARTFX.setEnabled(false)` 关闭科幻增强，回到原始画面
+- **美术开关**：当前为写实渲染（v2.1）；控制台执行 `REAL.setEnabled(false)` 可关闭增强层
 
 ## 目录结构
 
@@ -37,18 +37,15 @@ python -m http.server 8080
 │   ├── context-guard.js     #   图形上下文丢失/恢复处理
 │   ├── perf.js              #   动态 DPR + 帧率自适应
 │   └── debug-hud.js         #   F3 调试面板
-├── art/                    # 科幻美术增强层（v2.0 新增，可开关）
-│   ├── art-core.js          #   编排器：包装 buildScene/buildFishModel/renderScene
-│   ├── fish-texture.js      #   鱼皮写实鳞片 + 发光侧线
-│   ├── fish-material.js     #   Physical 虹彩清漆材质
-│   ├── fish-parts.js        #   生物荧光斑点 + 数据流光环
-│   ├── scene-particles.js   #   浮游粒子 + 能量气泡
-│   ├── scene-grid.js        #   全息网格 + 传送门
-│   ├── scene-atmosphere.js  #   双色补光 + 极光天空
-│   ├── water-shader.js      #   霓虹水面
-│   ├── boss-aura.js         #   BOSS 能量法阵
-│   ├── rod-design.js        #   科幻鱼竿导光条
-│   └── art-orchestrator.js  #   总开关与运行时 API
+├── realistic/              # 写实渲染层（v2.1 当前启用，可开关）
+│   ├── real-core.js         #   编排器 REAL：钩子注册 + 噪声贴图工具
+│   ├── water-realistic.js   #   海面：Gerstner 波 + 菲涅尔 + 天空/太阳反射 + SSS
+│   ├── sky-realistic.js     #   天空：大气散射 + 太阳光盘 + 薄云
+│   ├── fish-realistic.js    #   鱼体：写实鳞片贴图 + Physical 湿润材质
+│   ├── tank-realistic.js    #   鱼缸：物理玻璃 + 颗粒底砂 + 动态焦散
+│   ├── lighting-realistic.js#   光照：写实天光/日照/薄雾
+│   └── real-orchestrator.js #   总开关与运行时 API
+├── art/                    # 科幻美术增强层（v2.0，已被写实层替代，保留作历史）
 ├── core/                   # 核心：常量、状态、工具、派生数值、存档
 ├── game/                   # 玩法：鱼类生成、日历、每日委托
 ├── scene/                  # 3D 场景：钓鱼、渲染、小丑、BOSS、展缸、交互
@@ -62,7 +59,8 @@ python -m http.server 8080
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — 工程架构与加载顺序
 - [`docs/OPTIMIZATIONS.md`](docs/OPTIMIZATIONS.md) — 性能优化说明
-- [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md) — 科幻美术方向与模块清单
+- [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md) — 科幻美术方向（v2.0 历史）
+- [`docs/REALISTIC_RENDERING.md`](docs/REALISTIC_RENDERING.md) — 写实渲染层说明（v2.1 当前）
 - [`docs/CHANGELOG.md`](docs/CHANGELOG.md) — 版本更新日志
 
 ## 设计说明
